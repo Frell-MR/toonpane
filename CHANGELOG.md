@@ -5,6 +5,7 @@ All versions so far are from December 2026.
 ## 0.1.15
 - The 3D preview comes back when the browser has taken its graphics memory away, for example on a phone.
 - Undo with the keyboard works in the preset text field.
+- The user guide is complete, with new pictures: views, simplifying, smoothing, presets and projects.
 - Code review: consistent formatting, unused code removed, a script that packs new versions of manifold-3d.
 
 ## 0.1.14
