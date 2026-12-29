@@ -2,6 +2,15 @@
 
 All versions so far are from December 2026.
 
+## 0.2.0
+- **Color printing**: choose 2 to 8 filaments. With 3 or more, the areas between the lines become parts of their own, in the colors of the picture or in those of your filaments.
+- **Color** view: tap an area, or draw a frame around several, to give it another filament.
+- **Magic lasso** and **Remove background** now find a figure on a busy background, such as a painted meadow.
+- **Color depth** sets how many layers of the base are printed in color.
+- **PrusaSlicer**: a file of its own keeps all parts together, each with its extruder.
+- **Close gaps in inner lines** separates areas that run into each other through a break in a line.
+- Changing only colors no longer calculates the lines again.
+
 ## 0.1.15
 - The 3D preview comes back when the browser has taken its graphics memory away, for example on a phone.
 - Undo with the keyboard works in the preset text field.

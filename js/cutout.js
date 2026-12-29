@@ -4,7 +4,7 @@
 // No page access (DOM), so it also runs in Node.js for the tests.
 (() => {
   'use strict';
-  const { distance, maskOf, regions } = Core;
+  const { distance, maskOf, regions, findFigure } = Core;
 
   // Largest difference of the three color channels between pixel p and a color
   const far = (d, p, c) =>
@@ -72,9 +72,10 @@
   }
 
   /* Magic lasso: a rough loop shrinks onto what it encloses. The background is learned from the colors along the loop
-   and removed from there inwards. Where nothing stands out from it, the loop itself is used.
+   and removed from there inwards. If it has many colors, `findFigure` separates the two instead.
+   Where nothing stands out from it, the loop itself is used. `all`: the loop is the whole picture.
    Returns { inside, color }: the selected pixels and the background color. */
-  function shrinkWrap(img, loop, tolerance, share) {
+  function shrinkWrap(img, loop, tolerance, share, all = false) {
     const w = img.width,
       h = img.height,
       n = w * h,
@@ -87,14 +88,19 @@
       }
     if (!rim.length) return null;
     const colors = commonColors(img, rim, tolerance, share),
-      back = spread(img, rim, loop, colors, tolerance);
+      color = colors[0] || [255, 255, 255];
+    if (commonColors(img, rim, 30, 0.95).length > 6) {
+      const figure = findFigure(img, loop, (tolerance - 30) / 25, all);
+      if (figure) return { inside: figure, color };
+    }
+    const back = spread(img, rim, loop, colors, tolerance);
     let inside = maskOf(n, i => loop[i] && !back[i]);
     const { id, list } = regions(inside, w, h),
       top = list.reduce((s, g) => Math.max(s, g ? g.n : 0), 0);
     const area = loop.reduce((s, v) => s + v, 0);
     if (top < 0.002 * area) inside = loop;
     else for (let i = 0; i < n; i++) if (inside[i] && list[id[i]].n < 0.00005 * area) inside[i] = 0; // noise
-    return { inside, color: colors[0] || [255, 255, 255] };
+    return { inside, color };
   }
 
   // Widens a selection over its soft edge.

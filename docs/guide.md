@@ -1,6 +1,6 @@
 # User guide
 
-This guide follows the way from a picture to a finished print. You need only steps 1 and 7; everything in between is for a better result. Every control is described in [settings.md](settings.md). In the app, the **?** next to a control shows the same text.
+This guide follows the way from a picture to a finished print. You need only steps 1 and 8; everything in between is for a better result. Every control is described in [settings.md](settings.md). In the app, the **?** next to a control shows the same text.
 
 - [In short](#in-short)
 - [Which pictures work](#which-pictures-work)
@@ -9,9 +9,10 @@ This guide follows the way from a picture to a finished print. You need only ste
 - [3. Check the lines](#3-check-the-lines)
 - [4. Erase parts of the relief (optional)](#4-erase-parts-of-the-relief-optional)
 - [5. Simplify and smooth (optional)](#5-simplify-and-smooth-optional)
-- [6. Base, size and height](#6-base-size-and-height)
-- [7. Save and print](#7-save-and-print)
-- [Three uses, three setups](#three-uses-three-setups)
+- [6. Print in color (optional)](#6-print-in-color-optional)
+- [7. Base, size and height](#7-base-size-and-height)
+- [8. Save and print](#8-save-and-print)
+- [Four uses, four setups](#four-uses-four-setups)
 - [Presets: the same settings for other pictures](#presets-the-same-settings-for-other-pictures)
 - [Projects: continue later](#projects-continue-later)
 - [If something looks wrong](#if-something-looks-wrong)
@@ -46,7 +47,7 @@ Choose a file, drop it on the page, or paste it from the clipboard. The picture 
 
 If a calculation takes longer than half a second, "Updating preview" appears. Wait for the green check mark before you judge the result.
 
-The buttons above the preview switch between four views:
+The buttons above the preview switch between five views:
 
 | View | What it is for |
 |---|---|
@@ -54,8 +55,9 @@ The buttons above the preview switch between four views:
 | **3D** | Check the finished model |
 | **Erase** | Remove single lines and parts of the relief |
 | **Simplify** | Deal with areas that are too narrow |
+| **Color** | Choose the filament of each area |
 
-In the three flat views you can zoom with **+** and **−**, the mouse wheel, a trackpad or two fingers. Click the percentage to see everything again. **Show 3D model** takes you back.
+In the four flat views you can zoom with **+** and **−**, the mouse wheel, a trackpad or two fingers. Click the percentage to see everything again. **Show 3D model** or **3D** takes you back.
 
 ## 2. Cut out the picture (optional)
 
@@ -74,9 +76,11 @@ Use **Cut out** when a background or something next to the figure is in the way.
 
 With both lassos you choose what happens to the circled area: **Keep inside** removes everything around it, **Remove inside** removes the area itself.
 
+The magic lasso also works on busy backgrounds, such as a painted landscape. This takes a second or two. If small remains are left next to the figure, remove them with **Eraser**; use **Bring back** where a part of the figure is missing.
+
 Two hints for the magic lasso:
 
-- **Keep the loop outside the figure.** ToonPane learns the background from the colors along your loop. If the loop runs across the figure, the color of the figure counts as background too, and parts of it disappear.
+- **Keep the loop outside the figure.** ToonPane learns the background from what lies along and outside your loop. If the loop runs across the figure, the color of the figure counts as background too, and parts of it disappear.
 - **Tolerance** decides how different colors may be and still count as background. Raise it if background remains, lower it if parts of the figure disappear. It applies to the next cut, so undo the last one first.
 
 ![The cat after cutting out, the removed area is a checkerboard](cut-out.png)
@@ -133,7 +137,26 @@ If very many areas are red, a larger **Motif size** is often the better way.
 
 ![An owl drawn with a shaky hand, without smoothing on the left and with 5 mm on the right](smooth.png)
 
-## 6. Base, size and height
+## 6. Print in color (optional)
+
+Two filaments give a base and raised lines. If your printer can use more, the areas between the lines can be printed in color, too: raise **Number of filaments**. Filament 1 is the base, 2 the relief, all others are for the areas.
+
+![The Color view with a cat in six filaments](color.png)
+
+**Where the colors come from:**
+
+- **The picture:** ToonPane finds the colors that suit your picture best. Load filaments to match.
+- **My filaments:** Set the colors in the list to the filaments you have. Every area gets the closest one.
+
+Areas in nearly the color of the base or the relief are printed with that filament and need no extra one.
+
+**Change single areas** in the **Color** view: choose a filament, then tap an area, or draw a frame around several. A frame takes every area whose middle lies inside. **Automatic colors** forgets what you chose by hand. This is also the way to color a black and white drawing.
+
+**Color depth** is the number of base layers printed in color, counted from the top. 2 layers need few filament changes. Use more if the base shines through, and the whole base for a window picture that glows in color. The number of filament changes is shown below the preview; on printers with one nozzle, every change takes time and purges filament.
+
+**Two areas always change together?** There is a gap in the line between them. Raise **Close gaps in inner lines up to** step by step until they are separate. A gap to the outside is closed with **Close gaps up to**.
+
+## 7. Base, size and height
 
 - **Shape:** the base follows the motif, or is a rectangle or a circle.
 - **Margin around the motif:** how far the base extends beyond the relief. Far left is **Flush**, where the base ends exactly at the outline.
@@ -145,34 +168,41 @@ If very many areas are red, a larger **Motif size** is often the better way.
 
 The size of the finished print is shown below the preview, with the amount of filament.
 
-## 7. Save and print
+## 8. Save and print
 
-**Download 3MF** saves one file with two parts: `Base` for filament 1 and `Relief` for filament 2.
+**Download 3MF** saves one file with one part per filament: `Base` for filament 1, `Relief` for filament 2, and parts such as `Color 3 #E8452C` for the others. The setting **Save the 3MF for** decides which slicer the file is made for.
 
-### Bambu Studio
+The file holds filament numbers, not colors. The list below the settings shows which color belongs to which number, so that you can load the filaments in the same order.
+
+### Bambu Studio and OrcaSlicer
 
 1. Open the 3MF. The note "The 3mf is not from Bambu Lab, load geometry data and color data only." is normal.
-2. Under **Objects** you see `Base` and `Relief`. Give each part the filament you want.
+2. Under **Objects** you see the parts. Missing filaments are added with colors of the slicer's choice; set them to the colors shown in the app, or give each part the filament you want.
 3. Set **Layer height** and **Initial layer height** to the values shown in the app.
-4. Slice, and check in the preview that the filament changes only once, between base and relief.
+4. Slice, and check the filament changes in the preview. With two filaments there is only one, between base and relief.
 
 The model lies flat on the print bed with the relief on top and needs no supports.
 
-### Other slicers
+### PrusaSlicer
 
-PrusaSlicer 2.7 loads the two parts as separate objects and puts the relief on the print bed. A better file for it is planned. Other slicers have not been tested; reports are welcome.
+1. Set **Save the 3MF for** to **PrusaSlicer** and download the file.
+2. Choose a printer with as many extruders or filaments as the file has. With a single one, everything is printed in the same color.
+3. Open the 3MF. The object holds all parts, each with its extruder number.
+4. Set the layer height and the first layer height to the values shown in the app, then slice.
 
-## Three uses, three setups
+Other slicers have not been tested; reports are welcome.
+
+## Four uses, four setups
 
 These are starting points, not fixed rules. Layers are 0.2 mm high.
 
-| | Coloring in | Window picture | Wall art |
-|---|---|---|---|
-| | ![Turtle with a white base](use-coloring.png) | ![Cat with a thin, light blue base and a loop](use-window.png) | ![Turtle on a round tile](use-wall.png) |
-| Base | 3 to 7 layers, white | 1 to 3 layers, clear or light | 7 to 10 layers |
-| Relief | 3 to 5 layers, black | 3 to 4 layers, black | 3 to 4 layers |
-| Size | Larger, so that a pen fits into the areas | As the window allows | As you like |
-| Extra | **Narrow means below** set to the width of your pen tip | **Hanging loop** | **Magnet pocket on the back**, or a round or rectangular **Shape** |
+| | Coloring in | Window picture | Wall art | Color print |
+|---|---|---|---|---|
+| | ![Turtle with a white base](use-coloring.png) | ![Cat with a thin, light blue base and a loop](use-window.png) | ![Turtle on a round tile](use-wall.png) | ![Cat printed in six filaments](use-color.png) |
+| Base | 3 to 7 layers, white | 1 to 3 layers, clear or light | 7 to 10 layers | 5 to 7 layers |
+| Relief | 3 to 5 layers, black | 3 to 4 layers, black | 3 to 4 layers | 3 to 4 layers |
+| Size | Larger, so that a pen fits into the areas | As the window allows | As you like | As you like |
+| Extra | **Narrow means below** set to the width of your pen tip | **Hanging loop** | **Magnet pocket on the back**, or a round or rectangular **Shape** | **Number of filaments** at 3 or more |
 
 A base of 1 to 3 layers bends easily. For large, thin prints, use a **Bridge width** of at least 5 mm.
 
@@ -185,11 +215,11 @@ A preset holds your settings without the picture. The buttons are below the sett
 - **Copy preset** puts the settings on the clipboard as a short text. Keep it in a note or send it to someone. **Paste preset** loads it. If the browser does not allow access to the clipboard, a text field appears instead.
 - **Save preset** and **Open preset** do the same with a small file. **Open preset** also takes the settings from a project file.
 
-**Open the new picture first, then load the preset**, because every new picture starts with its own size, sensitivity and smoothing. Settings marked **auto** stay automatic and adapt to the new picture. Cuts, erased parts and choices for single narrow areas belong to a picture and are not part of a preset.
+**Open the new picture first, then load the preset**, because every new picture starts with its own size, sensitivity and smoothing. Settings marked **auto** stay automatic and adapt to the new picture. Cuts, erased parts and choices for single areas belong to a picture and are not part of a preset.
 
 ## Projects: continue later
 
-**Save project** stores the picture, all settings, cuts, erased parts and simplified areas in one file that ends in `.toonpane.json`. **Open project** continues from there, also on another device. Without a project file, the picture and your cuts are gone when you close or reload the page.
+**Save project** stores the picture, all settings, cuts, erased parts, simplified and colored areas in one file that ends in `.toonpane.json`. **Open project** continues from there, also on another device. Without a project file, the picture and your cuts are gone when you close or reload the page.
 
 The file contains the original picture. Share it only if you may share the picture.
 
@@ -206,6 +236,9 @@ The file contains the original picture. Share it only if you may share the pictu
 | Dots and dirt from a scan | Raise **Remove specks up to** |
 | Lines are jagged or shaky | Raise **Smooth lines** |
 | Fine details run together | Raise **Motif size**, or lower **Minimum line width** (not below 0.5 mm with a 0.4 mm nozzle) |
+| Two areas always get the same color | Raise **Close gaps in inner lines up to** |
+| An area has the wrong color | Choose a filament in **Color** and tap the area |
+| The slicer prints everything in one color | Choose a printer profile with several filaments, and check **Save the 3MF for** |
 | Many tiny areas | **Simplify**, then **Merge** and **Apply to remaining** |
 | Bridges between parts are in the way | Turn off **Connect loose parts**, or erase the loose parts |
 | The picture hangs at an angle | Set **Loop position** to **Balanced** |

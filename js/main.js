@@ -22,7 +22,13 @@
     'smooth',
   ];
   // Settings that follow the picture until they are moved by hand
-  const auto = { sensitivity: true, outlineExtra: true, size: true };
+  const SLOTS = Core.COLOR_SLOTS, // colors of filaments 3 and up
+    auto = {
+      sensitivity: true,
+      outlineExtra: true,
+      size: true,
+      ...Object.fromEntries(SLOTS.map(k => [k, true])),
+    };
   const SIZE = { normal: 100, max: 200 }; // mm; 200 mm including margin fits common print beds
   // Erased areas in picture coordinates, applied in order; the list is replaced on every change so undo can keep old ones
   let edits = [];
@@ -30,6 +36,8 @@
   let cuts = [];
   // Choices for single narrow areas, same principle: { type, x, y }
   let simple = [];
+  // Filaments chosen for single areas, same principle: { filament, x, y }
+  let paint = [];
   const fits = {}; // values chosen automatically for the current picture; they count as its defaults
   const normal = i => (i.id in fits ? fits[i.id] : i.value);
   let W = null,
@@ -141,11 +149,16 @@
   };
   const values = () => Object.fromEntries(items.map(i => [i.id, get(i)]));
   const follows = i => !!auto[i.id];
-  const changed = i => (i.id in auto ? !auto[i.id] : get(i) !== normal(i));
+  // With “My filaments”, the colors are settings like any other
+  const ownColors = () => get(item.colorMatch) === 'filaments',
+    canFollow = i => i.id in auto && !(SLOTS.includes(i.id) && ownColors()),
+    matchChanged = () => SLOTS.forEach(k => (auto[k] = !ownColors()));
+  const changed = i => (canFollow(i) ? !auto[i.id] : get(i) !== normal(i));
   const restore = i => {
     if (i.id === 'mode') auto.sensitivity = true;
-    if (i.id in auto) auto[i.id] = true;
+    if (canFollow(i)) auto[i.id] = true;
     set(i, normal(i));
+    if (i.id === 'colorMatch') matchChanged();
   };
 
   // One shared tooltip for hover, keyboard focus and tap
@@ -209,9 +222,13 @@
   // The first layer of the base has its own height
   const heights = () => {
     const h = +$('layerHeight').value,
-      f = +$('firstLayer').value;
+      f = +$('firstLayer').value,
+      base = +$('baseLayers').value,
+      colored = +$('colorLayers').value,
+      baseHeight = +(f + (base - 1) * h).toFixed(3);
     return {
-      baseHeight: +(f + ($('baseLayers').value - 1) * h).toFixed(3),
+      baseHeight,
+      colorHeight: colored < base ? +(colored * h).toFixed(3) : baseHeight,
       reliefHeight: +($('reliefLayers').value * h).toFixed(3),
     };
   };
@@ -245,6 +262,31 @@
     return '#' + c;
   };
 
+  const palette = v => Array.from({ length: v.colors }, (_, i) => v['color' + (i + 1)]);
+  // Swatches in the “Color” view and the list of filaments in the printing steps
+  const showPalette = v => {
+    for (let n = 1; n <= 8; n++) {
+      const b = $('f-' + n).parentElement;
+      b.hidden = n > v.colors;
+      b.firstElementChild.style.background = v['color' + n];
+    }
+    if (+picked('filament') > v.colors) $('f-1').checked = true;
+    $('filament-count').textContent = `${v.colors} filaments`;
+    $('fewer').disabled = v.colors <= item.colors.min;
+    $('more').disabled = v.colors >= item.colors.max;
+    $('steps-bambu').hidden = v.slicer !== 'bambu';
+    $('steps-prusa').hidden = v.slicer !== 'prusa';
+    $('steps-title').textContent = `Print in ${v.slicer === 'prusa' ? 'PrusaSlicer' : 'Bambu Studio'}`;
+    $('filaments').hidden = v.colors < 3;
+    $('filaments').replaceChildren(
+      ...palette(v).map((c, i) => {
+        const s = make('span', { className: 'swatch' });
+        s.style.background = c;
+        return make('span', {}, s, `${i + 1}: ${c.toUpperCase()}`);
+      }),
+    );
+  };
+
   const refresh = () => {
     if (auto.outlineExtra) $('outlineExtra').value = Math.min(2, Math.max(0.6, $('size').value / 100));
     const v = values(),
@@ -255,7 +297,7 @@
         d = normal(i),
         unit = i.show ? i.show(d, v) : d + (i.unit || '');
       back.style.visibility = changed(i) ? '' : 'hidden';
-      back.title = `Back to default: ${i.id in auto ? 'automatic' : i.type === 'choice' ? i.choices.find(c => c[0] === d)[1] : i.type === 'check' ? (d ? 'on' : 'off') : unit}`;
+      back.title = `Back to default: ${canFollow(i) ? 'automatic' : i.type === 'choice' ? i.choices.find(c => c[0] === d)[1] : i.type === 'check' ? (d ? 'on' : 'off') : unit}`;
       back.setAttribute('aria-label', `${i.label}. ${back.title}`);
       if (i.type !== 'range') continue;
       let t = i.show ? i.show(v[i.id], v) : v[i.id] + (i.unit || '');
@@ -263,12 +305,18 @@
       if (i.id === 'baseLayers') t = `${v.baseLayers} ${v.baseLayers === 1 ? 'layer' : 'layers'}, ${mm(h.baseHeight)}`;
       if (i.id === 'reliefLayers')
         t = `${v.reliefLayers} ${v.reliefLayers === 1 ? 'layer' : 'layers'}, ${mm(h.reliefHeight)}`;
+      if (i.id === 'colorLayers')
+        t =
+          v.colorLayers < v.baseLayers
+            ? `${v.colorLayers} ${v.colorLayers === 1 ? 'layer' : 'layers'}, ${mm(h.colorHeight)}`
+            : 'whole base';
       $('out-' + i.id).textContent = t;
     }
-    $('lh').textContent = mm(+v.layerHeight);
-    $('fl').textContent = mm(+v.firstLayer);
+    showPalette(v);
+    for (const e of document.querySelectorAll('.lh')) e.textContent = mm(+v.layerHeight);
+    for (const e of document.querySelectorAll('.fl')) e.textContent = mm(+v.firstLayer);
     if (viewer) {
-      viewer.colors = [v.color1, v.color2];
+      viewer.colors = palette(v);
       viewer.shadow = hex('--shade');
       viewer.redraw();
     }
@@ -282,13 +330,15 @@
       margin: v.margin < 0 ? 'flush' : v.margin,
       loop: v.loop ? v.loopHole : 0,
       magnet: v.magnet ? v.magnetSize : 0,
+      palette: palette(v),
     };
   };
   // Only changed settings are stored, so new defaults reach everyone else
   const remember = () => {
     try {
       const v = values();
-      for (const i of items) if (PER_PICTURE.includes(i.id) || v[i.id] === i.value) delete v[i.id];
+      for (const i of items)
+        if (PER_PICTURE.includes(i.id) || v[i.id] === i.value || (SLOTS.includes(i.id) && !ownColors())) delete v[i.id];
       localStorage.setItem(KEY, JSON.stringify(v));
     } catch {
       /* storage is blocked: settings last until the page closes */
@@ -297,6 +347,7 @@
   try {
     const s = JSON.parse(localStorage.getItem(KEY)) || {};
     for (const i of items) if (i.id in s && !PER_PICTURE.includes(i.id)) set(i, s[i.id]);
+    matchChanged();
   } catch {
     /* storage is blocked or damaged: start with the defaults */
   }
@@ -307,15 +358,17 @@
   let past = [],
     future = [],
     now = null;
-  const snapshot = () => ({ v: values(), auto: { ...auto }, fits: { ...fits }, edits, cuts, simple });
+  const snapshot = () => ({ v: values(), auto: { ...auto }, fits: { ...fits }, edits, cuts, simple, paint });
   const same = (a, b) =>
     a.edits === b.edits &&
     a.cuts === b.cuts &&
     a.simple === b.simple &&
+    a.paint === b.paint &&
     items.every(i => (i.id in auto && a.auto[i.id] !== b.auto[i.id] ? false : a.v[i.id] === b.v[i.id] || a.auto[i.id]));
   const historyButtons = () => {
     $('undo').disabled = $('undo2').disabled = !past.length;
-    $('undo3').disabled = $('undo4').disabled = !past.length;
+    $('undo3').disabled = $('undo4').disabled = $('undo5').disabled = !past.length;
+    $('unpaint').disabled = !paint.length;
     $('restore-all').disabled = !edits.length;
     $('uncut').disabled = !cuts.length;
     $('redo').disabled = !future.length;
@@ -341,6 +394,7 @@
     edits = now.edits;
     cuts = now.cuts;
     simple = now.simple;
+    paint = now.paint;
     for (const i of items) set(i, now.v[i.id]);
     refresh();
     remember();
@@ -442,11 +496,27 @@
     const drop = points && picked('side') === 'drop';
     if (type === 'lasso') return { type, color: WHITE, w, h, runs: Core.pack(drop ? loop : loop.map(v => 1 - v)) };
     // Parts to remove often touch the figure, so only the main color along the loop counts as background there
-    const s = Core.shrinkWrap(img, loop, tolerance, drop ? 0.6 : 0.95);
+    const s = Core.shrinkWrap(img, loop, tolerance, drop ? 0.6 : 0.95, !points);
     if (!s) return null;
     return drop
       ? { type, color: s.color, w, h, runs: Core.pack(Core.widen(s.inside, w, h, 2)) }
       : { type, color: WHITE, w, h, runs: Core.pack(s.inside.map(v => 1 - v)) };
+  };
+
+  // Busy backgrounds take a second or two, so the browser first gets the chance to paint the busy sign
+  let cutTimer = 0;
+  const cutLater = (type, points) => {
+    if (cutTimer) return;
+    const from = picture;
+    showBusy('Finding the figure');
+    cutTimer = setTimeout(() => {
+      cutTimer = 0;
+      const c = from === picture && cutout(type, points);
+      if (c) return addCut(c);
+      drawView();
+      compute(); // also ends the busy sign
+      if (from === picture) say('Nothing stands out here. Draw the loop a little farther outside.');
+    }, 60);
   };
 
   // ---------- Erasing parts ----------
@@ -501,7 +571,9 @@
   {
     const c = $('editor'),
       cutting = () => picked('view') === 'cut',
-      tool = () => picked(cutting() ? 'cutter' : picked('view') === 'simple' ? 'simplifier' : 'tool');
+      tool = () =>
+        picked({ cut: 'cutter', simple: 'simplifier', color: 'filament', erase: 'tool' }[picked('view')] || 'tool'),
+      choosing = () => ['simple', 'color'].includes(picked('view')); // tap areas or draw a frame around them
     const isLoop = t => t === 'lasso' || t === 'magic',
       draw = () => drawView();
     // Pointer position in picture coordinates; the canvas is letterboxed by object-fit
@@ -640,7 +712,7 @@
       if (stroke) return;
       const p = at(e);
       say('');
-      if (picked('view') === 'simple') {
+      if (choosing()) {
         c.setPointerCapture(e.pointerId);
         stroke = { id: e.pointerId, type: 'frame', points: [p], from: [e.clientX, e.clientY] };
         return;
@@ -694,18 +766,15 @@
       if (s.type === 'frame') {
         const drawn = !$('frame').hidden;
         $('frame').hidden = true;
-        return e.type === 'pointercancel'
-          ? undefined
-          : drawn
-            ? simplifyIn(s.points[0], at(e), tool())
-            : simplifyAt(s.points[0], tool(), e.timeStamp);
+        if (e.type === 'pointercancel') return;
+        if (picked('view') === 'color')
+          return drawn ? paintIn(s.points[0], at(e), +tool()) : paintAt(s.points[0], +tool());
+        return drawn ? simplifyIn(s.points[0], at(e), tool()) : simplifyAt(s.points[0], tool(), e.timeStamp);
       }
       if (e.type === 'pointercancel' || (isLoop(s.type) && s.points.length < 3)) return draw();
       if (!cutting()) return addEdit(s);
       if (s.type === 'back' || s.type === 'rub') return addCut(s);
-      const k = cutout(s.type, s.points);
-      if (k) addCut(k);
-      else draw();
+      cutLater(s.type, s.points);
     };
     c.addEventListener('pointerup', end);
     c.addEventListener('pointercancel', end);
@@ -715,13 +784,13 @@
       $('cut-brush-row').hidden = !['rub', 'back'].includes(k);
       $('tolerance-row').hidden = !['magic', 'wand'].includes(k);
       $('side').hidden = !isLoop(k);
-      c.style.cursor = ['part', 'wand', 'merge', 'fill', 'keep'].includes(tool()) ? 'pointer' : 'crosshair';
+      c.style.cursor = choosing() || ['part', 'wand'].includes(tool()) ? 'pointer' : 'crosshair';
     };
     for (const t of document.querySelectorAll('input[name=tool],input[name=cutter],input[name=view]'))
       t.addEventListener('change', toolChanged);
     toolChanged();
     $('no-background').addEventListener('click', () => {
-      if (picture) addCut(cutout('magic'));
+      if (picture) cutLater('magic');
     });
     $('uncut').addEventListener('click', () => {
       if (cuts.length) addCut(null);
@@ -748,13 +817,35 @@
     const { a, img, pad } = traced;
     return [((x / picture.w - a.x) / a.w) * img[0] + pad, ((y / picture.h - a.y) / a.h) * img[1] + pad];
   };
-  // Shows the finished lines; narrow areas are red with a ring, simplified ones carry a green dot, kept ones a gray dot
-  const drawSimple = () => {
+  // Draws the finished lines and areas. paintArea(k): color of area k as [r, g, b], or nothing for white
+  const drawTraced = (line, paintArea) => {
+    const x = $('editor').getContext('2d'),
+      { m, w, h, areas } = traced,
+      layer = make('canvas', { width: w, height: h }),
+      y = layer.getContext('2d'),
+      d = y.createImageData(w, h),
+      colors = [null, ...areas.list.map(g => paintArea(g.k))],
+      k = $('editor').width / picture.w;
+    for (let i = 0; i < w * h; i++) {
+      const c = m[i] ? line : colors[areas.id[i]];
+      if (c) d.data.set([...c, 255], 4 * i);
+    }
+    y.putImageData(d, 0, 0);
+    const [x0, y0] = toPicture(0, 0),
+      [x1, y1] = toPicture(w, h);
+    x.drawImage(layer, x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
+    return { x, k };
+  };
+  const clearEditor = () => {
     const c = $('editor'),
       x = c.getContext('2d');
     [c.width, c.height] = fit(picture.w, picture.h, 1400);
     x.fillStyle = '#fff';
     x.fillRect(0, 0, c.width, c.height);
+  };
+  // Shows the finished lines; narrow areas are red with a ring, simplified ones carry a green dot, kept ones a gray dot
+  const drawSimple = () => {
+    clearEditor();
     const n = traced ? traced.narrow.length : 0;
     $('narrow-count').textContent = !+$('warnArea').value
       ? '“Narrow means below” is off.'
@@ -765,19 +856,9 @@
       !traced || !(n || traced.done.length) || (get(item.simplify) === picked('simplifier') && !simple.length);
     $('simplify-rest').disabled = !n;
     if (!traced) return;
-    const { m, w, h, areas, narrow, done } = traced,
-      layer = make('canvas', { width: w, height: h }),
-      y = layer.getContext('2d'),
-      d = y.createImageData(w, h),
+    const { narrow, done } = traced,
       red = new Set(narrow.map(g => g.k)),
-      k = c.width / picture.w;
-    for (let i = 0; i < w * h; i++)
-      if (m[i]) d.data.set([26, 26, 26, 255], 4 * i);
-      else if (red.has(areas.id[i])) d.data.set([235, 40, 62, 255], 4 * i);
-    y.putImageData(d, 0, 0);
-    const [x0, y0] = toPicture(0, 0),
-      [x1, y1] = toPicture(w, h);
-    x.drawImage(layer, x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
+      { x, k } = drawTraced([26, 26, 26], a => red.has(a) && [235, 40, 62]);
     const dot = (g, r, paint) => {
       const [X, Y] = toPicture(g.x, g.y);
       x.beginPath();
@@ -802,7 +883,8 @@
         x.stroke();
       });
   };
-  const drawView = () => ({ erase: drawEditor, cut: drawCutout, simple: drawSimple })[picked('view')]?.();
+  const drawView = () =>
+    ({ erase: drawEditor, cut: drawCutout, simple: drawSimple, color: drawColors })[picked('view')]?.();
   // Applies a tool to areas and dots; each { x, y } in the traced picture. Earlier choices for them are replaced.
   const choose = (type, targets) => {
     if (!targets.length) return;
@@ -885,6 +967,78 @@
     commit();
     compute();
   });
+  // ---------- Coloring areas ----------
+
+  // Areas in the color of their filament; those with enough room also show its number
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const drawColors = () => {
+    clearEditor();
+    if (!traced) return;
+    const colors = palette(values()).map(rgb),
+      { filament, areas, ppm } = traced,
+      { x, k } = drawTraced(colors[1], a => colors[filament[a - 1] - 1]),
+      size = 30;
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = `700 ${size}px Figtree, system-ui, sans-serif`;
+    for (const g of areas.list) {
+      const [X, Y] = toPicture(g.x, g.y),
+        [X1] = toPicture(g.x + g.width, g.y);
+      if ((X1 - X) * k < 1.5 * size || g.width < 3 * ppm) continue;
+      const [r, gr, b] = colors[filament[g.k - 1] - 1];
+      x.fillStyle = 0.299 * r + 0.587 * gr + 0.114 * b > 140 ? '#000a' : '#fffc';
+      x.fillText(filament[g.k - 1], X * k, Y * k);
+    }
+  };
+  // Later choices replace earlier ones in the same area
+  const paintAreas = (areas, filament) => {
+    const { w, h, ppm } = traced,
+      hit = new Set(areas),
+      old = s => hit.has(Core.areaAt(traced.areas, w, h, ...toTrace(s.x, s.y), ppm));
+    paint = [
+      ...paint.filter(s => !old(s)),
+      ...areas.map(g => {
+        const [x, y] = toPicture(g.x, g.y);
+        return { filament, x, y };
+      }),
+    ];
+    commit();
+    compute();
+  };
+  const paintAt = (p, filament) => {
+    finish();
+    if (!traced) return;
+    const { w, h, ppm, areas } = traced,
+      g = Core.areaAt(areas, w, h, ...toTrace(...p), 1.5 * ppm);
+    if (!g) return say('Tap an area that is enclosed by lines. Everything outside has the color of the base.');
+    if (traced.filament[g.k - 1] !== filament) paintAreas([g], filament);
+  };
+  // A frame takes the areas whose middle it contains, so that a large area around them keeps its color
+  const paintIn = (a, b, filament) => {
+    finish();
+    if (!traced) return;
+    const p = toTrace(...a),
+      q = toTrace(...b),
+      between = (v, i) => v >= Math.min(p[i], q[i]) && v <= Math.max(p[i], q[i]),
+      hits = traced.areas.list.filter(g => between(g.x, 0) && between(g.y, 1));
+    if (hits.length) paintAreas(hits, filament);
+    else say('There is no area with its middle inside the frame.');
+  };
+  $('unpaint').addEventListener('click', () => {
+    if (!paint.length) return;
+    paint = [];
+    commit();
+    compute();
+  });
+  for (const [id, d] of [
+    ['fewer', -1],
+    ['more', 1],
+  ])
+    $(id).addEventListener('click', () => {
+      set(item.colors, get(item.colors) + d);
+      commit();
+      compute();
+    });
   for (const t of document.querySelectorAll('input[name=simplifier]')) t.addEventListener('change', () => drawView());
   // Scrolls the settings to one of them and marks it for a moment
   const jump = id => {
@@ -917,7 +1071,7 @@
     for (const part of n.split(/(“[^”]+”)/)) {
       const name = part.slice(1, -1),
         i = part[0] === '“' && items.find(i => i.label === name),
-        view = part[0] === '“' && { 'Cut out': 'v-cut', Erase: 'v-erase' }[name];
+        view = part[0] === '“' && { 'Cut out': 'v-cut', Erase: 'v-erase', Color: 'v-color' }[name];
       li.append(
         i && (!i.when || i.when(values()))
           ? link(name, () => jump(i.id))
@@ -984,37 +1138,78 @@
     return [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))];
   };
 
+  // Settings that change only the colors or the file: the lines and the size can stay
+  const NOT_TRACED = ['colors', 'colorMatch', 'colorLayers', 'slicer', 'color1', 'color2', ...SLOTS],
+    traceKey = () => {
+      const v = values();
+      for (const k of NOT_TRACED) delete v[k];
+      for (const k in auto) if (auto[k]) v[k] = 'auto';
+      for (const k of SLOTS) delete v[k];
+      return JSON.stringify(v);
+    };
+  let kept = null; // what the last calculation found, for the next one that changes only colors
   const calculate = () => {
     let o = settings();
     const notes = [];
     try {
-      const a = Core.findMotif(pixels(picture, ALL, ...fit(picture.w, picture.h, 420)), o);
+      const key = traceKey(),
+        again =
+          kept?.key === key &&
+          kept.picture === picture &&
+          kept.cuts === cuts &&
+          kept.edits === edits &&
+          kept.simple === simple;
+      const a = again ? kept.a : Core.findMotif(pixels(picture, ALL, ...fit(picture.w, picture.h, 420)), o);
       let k = null;
       traced = null;
+      // Finds the filament of every area, then builds the parts
+      const build = (t, img) => {
+        t.colors = Core.colorAreas(
+          img,
+          t.relief,
+          o,
+          paint.map(s => ({
+            filament: s.filament,
+            x: ((s.x / picture.w - a.x) / a.w) * img.width + t.relief.pad,
+            y: ((s.y / picture.h - a.y) / a.h) * img.height + t.relief.pad,
+          })),
+        );
+        SLOTS.forEach((k, i) => {
+          if (auto[k]) set(item[k], t.colors.suggested[i] ?? item[k].value);
+        });
+        o.palette = palette(values());
+        return Core.buildParts(W, t.rings, o, t.colors.fills);
+      };
       if (a) {
         const crop = n => pixels(picture, a, ...fit(a.w * picture.w, a.h * picture.h, Math.round(n)));
-        const trace = () =>
-            Core.traceLines(
-              crop(Math.min(1400, Math.max(700, o.size * 9))),
+        let img = kept?.img;
+        const trace = () => {
+            img = crop(Math.min(1400, Math.max(700, o.size * 9)));
+            return Core.traceLines(
+              img,
               o,
               simple.map(s => ({ type: s.type, x: (s.x / picture.w - a.x) / a.w, y: (s.y / picture.h - a.y) / a.h })),
-            ),
+            );
+          },
           resize = v => {
             $('size').value = v;
             refresh();
             o = settings();
           };
-        const need = Math.min(SIZE.max, Math.max(SIZE.normal, 5 * Math.ceil(Core.sizeForDetails(crop(900), o) / 5)));
-        if (auto.size) resize(need);
-        let t = trace();
+        const need = again
+          ? kept.need
+          : Math.min(SIZE.max, Math.max(SIZE.normal, 5 * Math.ceil(Core.sizeForDetails(crop(900), o) / 5)));
+        if (auto.size && !again) resize(need);
+        let t = again ? kept.t : trace();
         if (auto.sensitivity) $('sensitivity').value = t.sensitivity;
-        if (t.rings.length) k = Core.buildParts(W, t.rings, o);
+        if (t.rings.length) k = build(t, img);
         // Outline, margin and hanging loop count as well
         for (let n = 0, over; auto.size && k && n < 3 && (over = Math.max(k.size[0], k.size[1]) / SIZE.max) > 1; n++) {
           resize(5 * Math.floor(o.size / over / 5));
           t = trace();
-          k = Core.buildParts(W, t.rings, o);
+          k = build(t, img);
         }
+        kept = { key, picture, cuts, edits, simple, a, img, need, t };
         if (auto.size && o.size > SIZE.normal)
           notes.push(`Size set to ${o.size} mm so that fine details print cleanly.`);
         if (!auto.size && o.size < need) notes.push(`Fine details may merge at ${o.size} mm. Suggested: ${need} mm.`);
@@ -1022,8 +1217,16 @@
         traced = {
           ...t.relief,
           a,
-          img: fit(a.w * picture.w, a.h * picture.h, Math.round(Math.min(1400, Math.max(700, o.size * 9)))),
+          img: [img.width, img.height],
+          filament: t.colors.filament,
         };
+        const unused = o.palette.length - new Set([1, 2, ...t.colors.filament]).size;
+        if (o.palette.length > 2 && unused && !ownColors())
+          notes.push(
+            unused === o.palette.length - 2
+              ? 'No area of this picture has a color of its own. Open “Color” and choose a filament for each area.'
+              : `${unused === 1 ? '1 filament is' : unused + ' filaments are'} not used, because the picture has fewer colors. Open “Color” to use ${unused === 1 ? 'it' : 'them'}.`,
+          );
         const n = traced.narrow.length;
         if (n)
           notes.push({
@@ -1045,8 +1248,14 @@
         if (Math.max(k.size[0], k.size[1]) > 250)
           notes.push('Larger than 250 mm. This barely fits or does not fit on a 256 mm build plate.');
         $('dims').textContent = `${Math.round(k.size[0])} × ${Math.round(k.size[1])} × ${mm(k.size[2])}`;
-        const g = k.parts.map(p => Math.ceil(p.volume * 0.00124));
-        $('info').textContent = `Solid PLA: up to ${g[0]} g for the base and ${g[1]} g for the relief`;
+        const g = k.parts.map(p => Math.ceil(p.volume * 0.00124)),
+          n = k.inks;
+        // Every colored layer uses all its filaments, then comes the relief
+        const layers = Math.min(o.colorLayers, o.baseLayers);
+        $('info').textContent =
+          n > 1
+            ? `Solid PLA: up to ${g.reduce((a, b) => a + b)} g in ${g.length} filaments. About ${layers * (n - 1) + 1} filament changes`
+            : `Solid PLA: up to ${g[0]} g for the base and ${g[1]} g for the relief`;
       } else {
         $('empty').textContent =
           'No lines found. Raise “Sensitivity” or choose “Color areas”.' +
@@ -1075,15 +1284,18 @@
   const busy = { next: 0, frame: 0, from: 0, end: 0 },
     SHOW = 500,
     CHECK = 3000;
-  const compute = () => {
-    if (!W || !picture) return;
+  const showBusy = text => {
     const b = $('busy');
     clearTimeout(busy.end);
     if (!busy.from) {
       busy.from = performance.now();
       b.className = 'work';
-      b.firstElementChild.textContent = 'Updating preview';
     }
+    b.firstElementChild.textContent = text;
+  };
+  const compute = () => {
+    if (!W || !picture) return;
+    showBusy('Updating preview');
     cancelAnimationFrame(busy.frame);
     clearTimeout(busy.next);
     busy.frame = requestAnimationFrame(() => {
@@ -1168,8 +1380,10 @@
     edits = [];
     cuts = [];
     simple = [];
+    paint = [];
     resetZoom();
     auto.sensitivity = auto.size = true;
+    matchChanged();
     fits.mode = mode || 'lines';
     set(item.mode, fits.mode);
     adapt(true);
@@ -1179,6 +1393,7 @@
       Object.assign(auto, project.auto);
       cuts = project.cuts;
       simple = project.simple;
+      paint = project.paint;
       edits = project.edits.map(withCanvas);
       for (const i of items) set(i, project.values[i.id]);
       remember();
@@ -1200,6 +1415,7 @@
         if (i.id in s) {
           set(i, s[i.id]);
           if (i.id in auto) auto[i.id] = false;
+          if (i.id === 'colorMatch') matchChanged();
         }
       $('preset-text').hidden = true;
       $('preset-text').value = '';
@@ -1271,9 +1487,16 @@
     const id = e.target.name || e.target.id;
     if (id in auto) auto[id] = false;
     if (id === 'mode') auto.sensitivity = true;
+    if (id === 'colorMatch') matchChanged();
     refresh();
     remember();
-    if (item[id].type !== 'color') soon();
+    if (id === 'slicer') return;
+    // A new color for an area changes only its look and its name, all others can change which areas match
+    if (!SLOTS.includes(id) || ownColors()) soon();
+    else {
+      renameColors();
+      drawView();
+    }
   });
   // Sliders report every movement as input, but the finished change only once
   $('options').addEventListener('change', commit);
@@ -1286,6 +1509,7 @@
   $('undo2').addEventListener('click', undo);
   $('undo3').addEventListener('click', undo);
   $('undo4').addEventListener('click', undo);
+  $('undo5').addEventListener('click', undo);
   $('redo').addEventListener('click', redo);
   addEventListener('keydown', e => {
     if (!(e.metaKey || e.ctrlKey) || e.altKey || e.target === $('preset-text')) return;
@@ -1332,6 +1556,7 @@
       $('tools').hidden = s !== 'erase';
       $('cutter').hidden = s !== 'cut';
       $('simplifier').hidden = s !== 'simple';
+      $('painter').hidden = s !== 'color';
       $('gl').hidden = $('notes').hidden = flat;
       $('empty').hidden = flat || !!model;
       say('');
@@ -1341,13 +1566,20 @@
           ? 'Your picture, circle or tap to cut out'
           : s === 'simple'
             ? 'Finished lines with narrow areas in red, tap an area or draw a frame around several to simplify them'
-            : 'Lines of the picture, tap or paint to erase',
+            : s === 'color'
+              ? 'Areas in the colors of their filaments, tap an area or draw a frame around several to change them'
+              : 'Lines of the picture, tap or paint to erase',
       );
       drawView();
     });
   $('a-top').addEventListener('click', () => viewer?.view(0, 0));
   $('a-tilted').addEventListener('click', () => viewer?.view(...viewer.home));
 
+  // The part names hold the color, so that it is easy to find the right filament in the slicer
+  const renameColors = () => {
+    for (const p of model?.parts || [])
+      if (p.filament > 2) p.name = `Color ${p.filament} ${$('color' + p.filament).value.toUpperCase()}`;
+  };
   const saveFile = async (b, ending, content) => {
     b.disabled = true;
     say('');
@@ -1371,7 +1603,7 @@
   };
   $('save').addEventListener('click', () => {
     finish();
-    if (model && canvasWorks) saveFile($('save'), '.3mf', () => Core.make3mf(model, title));
+    if (model && canvasWorks) saveFile($('save'), '.3mf', () => Core.make3mf(model, title, get(item.slicer)));
   });
   $('save-project').addEventListener('click', () => {
     if (picture)
@@ -1391,6 +1623,7 @@
                 cuts,
                 edits,
                 simple,
+                paint,
               }),
             ],
             { type: 'application/json' },

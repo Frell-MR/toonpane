@@ -3,9 +3,9 @@
 <!-- Copyright (c) 2026 Frank Beutell -->
 <html lang="en"><head><meta charset="utf-8">
 <title>ToonPane</title>
-<meta name="description" content="Turns line art and clipart into 3D-printable cartoon reliefs for window pictures, wall art or coloring in. Runs in the browser and saves a 3MF with separate parts for base and relief.">
+<meta name="description" content="Turns line art and clipart into 3D-printable cartoon reliefs for window pictures, wall art or coloring in. Runs in the browser and saves a 3MF with a separate part for each filament.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="style.css?v=0.1.15">
+<link rel="stylesheet" href="style.css?v=0.2.0">
 </head><body>
 <script>
 // On narrow screens the preview comes first, also in keyboard order.
@@ -18,8 +18,10 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
   <div id="samples" role="group" aria-label="Sample motifs"></div>
   <div id="history" role="group" aria-label="History"><button id="undo" disabled title="Undo (Ctrl or Cmd + Z)">Undo</button><button id="redo" disabled title="Redo (Shift + Ctrl or Cmd + Z)">Redo</button></div>
   <div id="options"></div>
-  <section><h2>Print in Bambu Studio</h2>
-    <ol><li>Open the 3MF. The note “The 3mf is not from Bambu Lab, load geometry data and color data only.” is normal.</li><li>“Objects” lists the parts “Base” (filament 1) and “Relief” (filament 2). You can give each part another filament there.</li><li>Set “Layer height” to <b id="lh"></b> and “Initial layer height” to <b id="fl"></b>. Then a single filament change between base and relief is enough.</li></ol>
+  <section><h2 id="steps-title">Print in Bambu Studio</h2>
+    <p id="filaments" class="muted" hidden></p>
+    <ol id="steps-bambu"><li>Open the 3MF. The note “The 3mf is not from Bambu Lab, load geometry data and color data only.” is normal.</li><li>“Objects” lists the parts: “Base” (filament 1), “Relief” (filament 2) and one part for each further color. You can give each part another filament there.</li><li>Set “Layer height” to <b class="lh"></b> and “Initial layer height” to <b class="fl"></b>, so that no filament change lands inside a layer.</li></ol>
+    <ol id="steps-prusa" hidden><li>Choose a printer with as many extruders or filaments as the file has. With a single one, PrusaSlicer prints everything in the same color.</li><li>Open the 3MF. The object holds the parts “Base” (extruder 1), “Relief” (extruder 2) and one part for each further color.</li><li>Set “Layer height” to <b class="lh"></b> and “First layer height” to <b class="fl"></b>, so that no filament change lands inside a layer.</li></ol>
   </section>
   <section><div class="row"><h2>Preset</h2><button type="button" class="help" id="help-preset" aria-label="Help: Preset" aria-expanded="false" data-tip="Your settings without the picture, to use them for similar pictures. “Copy preset” gives you a short text that you can keep in a note or send to others, “Save preset” a small file. Open the new picture first, then load the preset, because every new picture starts with its own size and sensitivity. Settings marked “auto” stay automatic. “Open preset” also takes the settings from a project file.">?</button></div><div class="pair"><button id="copy-preset">Copy preset</button><button id="paste-preset">Paste preset</button><button id="save-preset">Save preset</button><button id="open-preset">Open preset</button></div><textarea id="preset-text" rows="4" aria-label="Preset text" placeholder="Paste the preset here" spellcheck="false" hidden></textarea><input type="file" id="preset-file" accept=".json,application/json" hidden></section>
   <section><div class="row"><h2>Project</h2><button type="button" class="help" id="help-project" aria-label="Help: Project" aria-expanded="false" data-tip="Saves your picture together with all settings, cutouts and erased parts in one file, so that you can continue later or on another device. The file contains the original picture, so share it only if you may share the picture.">?</button></div><div class="pair"><button id="save-project">Save project</button><button id="open-project">Open project</button></div><input type="file" id="project-file" accept=".json,application/json" hidden></section>
@@ -27,11 +29,11 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
   <p class="muted"><span id="version"></span>. Free software under the <a href="LICENSE.txt" target="_blank" rel="noopener">AGPL-3.0 license</a>.</p>
 </aside>
 <main>
-  <div id="top"><div class="choice" role="radiogroup" aria-label="View"><label><input type="radio" name="view" id="v-cut" value="cut">Cut out</label><label><input type="radio" name="view" id="v-3d" value="3d" checked>3D</label><label><input type="radio" name="view" id="v-erase" value="erase">Erase</label><label><input type="radio" name="view" id="v-simple" value="simple">Simplify</label></div>
+  <div id="top"><div class="choice" role="radiogroup" aria-label="View"><label><input type="radio" name="view" id="v-cut" value="cut">Cut out</label><label><input type="radio" name="view" id="v-3d" value="3d" checked>3D</label><label><input type="radio" name="view" id="v-erase" value="erase">Erase</label><label><input type="radio" name="view" id="v-simple" value="simple">Simplify</label><label><input type="radio" name="view" id="v-color" value="color">Color</label></div>
   <div id="angles"><button id="a-top">Top</button><button id="a-tilted">Tilted</button></div><button id="to-3d" hidden>Show 3D model</button></div>
   <div id="cutter" class="tools" hidden>
     <div class="choice" role="radiogroup" aria-label="Cutout tool"><label><input type="radio" name="cutter" id="c-magic" value="magic" checked>Magic lasso</label><label><input type="radio" name="cutter" id="c-lasso" value="lasso">Lasso</label><label><input type="radio" name="cutter" id="c-wand" value="wand">Wand</label><label><input type="radio" name="cutter" id="c-rub" value="rub">Eraser</label><label><input type="radio" name="cutter" id="c-back" value="back">Bring back</label></div>
-    <button type="button" class="help" id="help-cutter" aria-label="Help: Cutout tools" aria-expanded="false" data-tip="Optional: cleans up your picture before it becomes a relief. “Magic lasso”: circle something roughly, the loop snaps to its edge. “Lasso” cuts exactly along your line. “Wand”: tap an area of one color to remove it. “Eraser” removes what you paint over, “Bring back” undoes cutting with a brush.">?</button>
+    <button type="button" class="help" id="help-cutter" aria-label="Help: Cutout tools" aria-expanded="false" data-tip="Optional: cleans up your picture before it becomes a relief. “Magic lasso”: circle something roughly, the loop snaps to its edge, also on a busy background. Keep the loop outside the figure. “Lasso” cuts exactly along your line. “Wand”: tap an area of one color to remove it. “Eraser” removes what you paint over, “Bring back” undoes cutting with a brush.">?</button>
     <div id="side" class="choice" role="radiogroup" aria-label="What happens to the circled area"><label><input type="radio" name="side" id="s-keep" value="keep" checked>Keep inside</label><label><input type="radio" name="side" id="s-drop" value="drop">Remove inside</label></div>
     <div id="tolerance-row" class="tool-row"><label for="tolerance">Tolerance</label><input type="range" id="tolerance" min="2" max="40" step="1" value="12"><button type="button" class="help" id="help-tolerance" aria-label="Help: Tolerance" aria-expanded="false" data-tip="How different colors may be and still count as background. Raise it if background remains around the figure, lower it if parts of the figure disappear. It applies to the next cut.">?</button></div>
     <div id="cut-brush-row" class="tool-row"><label for="cut-brush">Brush size</label><input type="range" id="cut-brush" min="0.5" max="15" step="0.5" value="4"><button type="button" class="help" id="help-cut-brush" aria-label="Help: Brush size" aria-expanded="false" data-tip="Width of “Eraser” and “Bring back”, in percent of the longer picture side. The circle at the pointer shows it. For fine edges, zoom in and use a small brush.">?</button></div>
@@ -49,6 +51,12 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
     <span id="narrow-count" role="status"></span>
     <span class="grow"></span><button id="simplify-all">Apply to all</button><button id="simplify-rest">Apply to remaining</button><button id="undo4" disabled>Undo</button>
   </div>
+  <div id="painter" class="tools" hidden>
+    <div id="palette" class="choice" role="radiogroup" aria-label="Filament for the area"><label title="Filament 1, base"><span class="swatch"></span><input type="radio" name="filament" id="f-1" value="1" checked>1</label><label title="Filament 2, relief"><span class="swatch"></span><input type="radio" name="filament" id="f-2" value="2">2</label><label title="Filament 3"><span class="swatch"></span><input type="radio" name="filament" id="f-3" value="3">3</label><label title="Filament 4"><span class="swatch"></span><input type="radio" name="filament" id="f-4" value="4">4</label><label title="Filament 5"><span class="swatch"></span><input type="radio" name="filament" id="f-5" value="5">5</label><label title="Filament 6"><span class="swatch"></span><input type="radio" name="filament" id="f-6" value="6">6</label><label title="Filament 7"><span class="swatch"></span><input type="radio" name="filament" id="f-7" value="7">7</label><label title="Filament 8"><span class="swatch"></span><input type="radio" name="filament" id="f-8" value="8">8</label></div>
+    <button type="button" class="help" id="help-painter" aria-label="Help: Coloring" aria-expanded="false" data-tip="Choose a filament, then tap an area to print it in that color, or draw a frame around several. A frame takes every area whose middle lies inside. Filament 1 is the base, 2 the relief. “Automatic colors” forgets what you chose by hand. If two areas always change together, there is a gap in the line between them: close it with “Close gaps in inner lines up to”.">?</button>
+    <div class="tool-row"><button id="fewer" aria-label="One filament less">−</button><span id="filament-count" role="status"></span><button id="more" aria-label="One filament more">+</button></div>
+    <span class="grow"></span><button id="unpaint" disabled>Automatic colors</button><button id="undo5" disabled>Undo</button>
+  </div>
   <div id="view"><canvas id="gl" tabindex="0" role="img" aria-label="3D preview, rotate with the mouse or the arrow keys"></canvas><canvas id="editor" hidden role="img" aria-label="Lines of the picture, tap or paint to erase"></canvas><div id="zoom" role="group" aria-label="Zoom" hidden><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-fit" title="Show the whole picture">100 %</button><button id="zoom-in" aria-label="Zoom in">+</button></div><div id="busy" role="status"><span></span></div><p id="empty">Preparing preview …</p></div>
   <ul id="notes" aria-live="polite"></ul>
   <div id="bar"><div><div id="dims">–</div><small id="info"></small></div><button id="save" disabled>Download 3MF</button><p id="status" role="status"></p></div>
@@ -57,21 +65,23 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
 <div id="frame" hidden></div>
 <div id="tip" role="tooltip" hidden></div>
 <!-- Order matters: every file uses only what is loaded before it -->
-<script src="vendor/manifold.js?v=0.1.15"></script>
-<script src="js/version.js?v=0.1.15"></script>
-<script src="js/options.js?v=0.1.15"></script>
-<script src="js/samples.js?v=0.1.15"></script>
-<script src="js/raster.js?v=0.1.15"></script>
-<script src="js/erase.js?v=0.1.15"></script>
-<script src="js/cutout.js?v=0.1.15"></script>
-<script src="js/detect.js?v=0.1.15"></script>
-<script src="js/outline.js?v=0.1.15"></script>
-<script src="js/simplify.js?v=0.1.15"></script>
-<script src="js/smooth.js?v=0.1.15"></script>
-<script src="js/trace.js?v=0.1.15"></script>
-<script src="js/model.js?v=0.1.15"></script>
-<script src="js/export3mf.js?v=0.1.15"></script>
-<script src="js/project.js?v=0.1.15"></script>
-<script src="js/viewer.js?v=0.1.15"></script>
-<script src="js/main.js?v=0.1.15"></script>
+<script src="vendor/manifold.js?v=0.2.0"></script>
+<script src="js/version.js?v=0.2.0"></script>
+<script src="js/options.js?v=0.2.0"></script>
+<script src="js/samples.js?v=0.2.0"></script>
+<script src="js/raster.js?v=0.2.0"></script>
+<script src="js/erase.js?v=0.2.0"></script>
+<script src="js/figure.js?v=0.2.0"></script>
+<script src="js/cutout.js?v=0.2.0"></script>
+<script src="js/detect.js?v=0.2.0"></script>
+<script src="js/outline.js?v=0.2.0"></script>
+<script src="js/simplify.js?v=0.2.0"></script>
+<script src="js/smooth.js?v=0.2.0"></script>
+<script src="js/colors.js?v=0.2.0"></script>
+<script src="js/trace.js?v=0.2.0"></script>
+<script src="js/model.js?v=0.2.0"></script>
+<script src="js/export3mf.js?v=0.2.0"></script>
+<script src="js/project.js?v=0.2.0"></script>
+<script src="js/viewer.js?v=0.2.0"></script>
+<script src="js/main.js?v=0.2.0"></script>
 </body></html>

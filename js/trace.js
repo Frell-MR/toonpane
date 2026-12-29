@@ -15,6 +15,7 @@
     dropSmallParts,
     detect,
     addOutline,
+    closeInside,
     simplify,
     smoothLines,
     smoothPath,
@@ -181,6 +182,7 @@
     if (o.smooth > 0) smoothLines(m, w, h, o.smooth, ppm);
     enforceMinWidth(m, w, h, o.minLine * ppm);
     const notes = o.outline ? addOutline(m, w, h, o, ppm) : [];
+    if (o.closeInner > 0) closeInside(m, w, h, o.closeInner * ppm, o.minLine * ppm);
     removeSpecks(m, w, h, 0, Math.max(speck, 0.16 * ppm * ppm)); // close tiny holes
     const { areas, narrow, done } = simplify(
       m,

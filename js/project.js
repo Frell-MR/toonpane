@@ -51,7 +51,7 @@
       ? { type, color, w, h, runs: [...runs] }
       : { type, width, points: points.map(p => p.map(v => Math.round(v * 100) / 100)) };
 
-  function writeProject({ title, type, bytes, values, auto, fits, cuts, edits, simple }) {
+  function writeProject({ title, type, bytes, values, auto, fits, cuts, edits, simple, paint }) {
     return JSON.stringify({
       format: FORMAT,
       version: VERSION,
@@ -64,6 +64,7 @@
       cuts: cuts.map(plain),
       edits: edits.map(plain),
       simple,
+      paint,
     });
   }
 
@@ -78,6 +79,8 @@
           : i.type === 'select'
             ? i.choices.includes(v)
             : /^#[0-9a-f]{6}$/i.test(v);
+  // Colors that follow the picture; base and relief do not
+  const COLOR_SLOTS = [3, 4, 5, 6, 7, 8].map(n => 'color' + n);
   const problem = t => Object.assign(new Error(t), { shown: true });
   const BROKEN = 'This project file is damaged and cannot be opened.';
 
@@ -116,7 +119,7 @@
       if (['mode', 'invert', 'ignoreFills'].includes(i.id))
         fits[i.id] = valid(i, p.fits?.[i.id]) ? p.fits[i.id] : i.value;
     }
-    for (const k of ['sensitivity', 'outlineExtra', 'size']) auto[k] = p.auto?.[k] !== false;
+    for (const k of ['sensitivity', 'outlineExtra', 'size', ...COLOR_SLOTS]) auto[k] = p.auto?.[k] !== false;
     const steps = (list, masks, strokes) => {
       need(Array.isArray(list) && list.length <= 1000);
       return list.map(s => {
@@ -149,6 +152,14 @@
         simple.length <= 1000 &&
         simple.every(s => s && ['merge', 'fill', 'keep'].includes(s.type) && number(s.x) && number(s.y)),
     );
+    const paint = p.paint ?? [];
+    need(
+      Array.isArray(paint) &&
+        paint.length <= 5000 &&
+        paint.every(
+          s => s && Number.isInteger(s.filament) && s.filament >= 1 && s.filament <= 8 && number(s.x) && number(s.y),
+        ),
+    );
     return {
       title: typeof p.title === 'string' && p.title.trim() ? p.title.slice(0, 200) : 'Relief picture',
       type: p.picture.type ?? '',
@@ -157,6 +168,7 @@
       fits,
       auto,
       simple: simple.map(({ type, x, y }) => ({ type, x, y })),
+      paint: paint.map(({ filament, x, y }) => ({ filament, x, y })),
       cuts: steps(p.cuts ?? [], ['magic', 'lasso', 'wand'], ['rub', 'back']),
       edits: steps(p.edits ?? [], ['part'], ['brush', 'lasso', 'restore']),
     };
@@ -211,5 +223,5 @@
     };
   }
 
-  Object.assign(Core, { pack, unpack, writeProject, readProject, writePreset, readPreset, isPreset });
+  Object.assign(Core, { COLOR_SLOTS, pack, unpack, writeProject, readProject, writePreset, readPreset, isPreset });
 })();

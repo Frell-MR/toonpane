@@ -357,7 +357,7 @@ main {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  width: 370px;
+  width: 450px;
 }
 #angles {
   display: flex;
@@ -748,5 +748,59 @@ a {
 @media (max-width: 760px) {
   #simplifier .choice {
     flex: 1 0 100%;
+  }
+}
+.swatch {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+}
+#painter .choice {
+  flex: 0 1 auto;
+  grid-auto-columns: 48px;
+}
+#painter .choice label {
+  padding: 5px 4px 3px;
+  gap: 2px;
+}
+#painter .choice label:has(:checked) .swatch {
+  border-color: var(--bg);
+}
+#filaments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 10px;
+}
+#filaments > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  #painter .choice {
+    flex: 1 0 100%;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  #to-3d {
+    display: none; /* the “3D” tab is right next to it */
+  }
+  #painter button:not(.help) {
+    padding-inline: 9px;
+    font-size: 14px;
+  }
+  #painter .tool-row {
+    gap: 5px;
+    font-size: 14px;
+  }
+  #painter {
+    gap: 8px 6px;
+  }
+  #top .choice label {
+    font-size: 14px;
+    padding-inline: 3px;
   }
 }

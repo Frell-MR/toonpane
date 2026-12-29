@@ -73,7 +73,12 @@ const strokes = (rings, y) => {
       type: 'image/png',
       bytes: Uint8Array.from({ length: 20000 }, (_, i) => i * 7),
       values: { ...defaults, size: 140, color1: '#ff0000' },
-      auto: { sensitivity: true, outlineExtra: false, size: false },
+      auto: {
+        sensitivity: true,
+        outlineExtra: false,
+        size: false,
+        ...Object.fromEntries(Core.COLOR_SLOTS.map(k => [k, k !== 'color4'])),
+      },
       fits: { mode: 'colors', invert: false, ignoreFills: true },
       cuts: [
         { type: 'magic', color: [255, 255, 255], w: 100, h: 50, runs: Core.pack(mask) },
@@ -99,10 +104,14 @@ const strokes = (rings, y) => {
         },
       ],
       simple: [{ type: 'merge', x: 3.5, y: 7 }],
+      paint: [{ filament: 3, x: 3.5, y: 7 }],
     };
   const text = Core.writeProject(state);
   assert.deepEqual(Core.readProject(text), state);
   assert.deepEqual(Core.unpack(Core.pack(mask)), mask);
+  const old = JSON.parse(text);
+  delete old.paint;
+  assert.deepEqual(Core.readProject(JSON.stringify(old)).paint, [], 'projects from before 0.2');
   const spoil = f => {
     const p = JSON.parse(text);
     f(p);
@@ -138,6 +147,9 @@ const strokes = (rings, y) => {
     p => {
       p.simple[0].x = 'a';
     },
+    p => {
+      p.paint[0].filament = 9;
+    },
   ])
     assert.throws(spoil(f), /damaged/);
   assert.equal(
@@ -152,7 +164,7 @@ const strokes = (rings, y) => {
   // Preset: only settings chosen by hand, also after a notes app changed the quotes, and from a project file
   const preset = Core.writePreset(state),
     wanted = { ...state.values };
-  for (const k of ['sensitivity', 'invert']) delete wanted[k];
+  for (const k of ['sensitivity', 'invert', ...Core.COLOR_SLOTS.filter(k => state.auto[k])]) delete wanted[k];
   if (state.values.ignoreFills === state.fits.ignoreFills) delete wanted.ignoreFills;
   assert(Core.isPreset(preset) && !Core.isPreset(text) && preset.length < 1500);
   for (const t of [preset, `My preset:\n${preset.replace(/"([^"]*)"/g, '“$1”')}\n`, text])
@@ -438,6 +450,93 @@ const strokes = (rings, y) => {
   assert.equal(at(keep, 780, 200), 1);
   assert.equal(keep.narrow.length, 0, 'kept areas are not reported');
 
+  // Colors: a box with four fields (red, slightly different red, blue, white) and black lines, 1 mm = 9 px
+  const fieldsAt = (x, y) => {
+    if (x < 100 || y < 100 || x >= 800 || y >= 800) return [255, 255, 255];
+    if ([100, 446, 792].some(v => (x >= v && x < v + 8) || (y >= v && y < v + 8))) return [0, 0, 0];
+    return x < 450 ? (y < 450 ? [220, 40, 40] : [170, 50, 60]) : y < 450 ? [40, 80, 200] : [255, 255, 255];
+  };
+  const paintBy = f => {
+    const data = new Uint8ClampedArray(900 * 900 * 4);
+    for (let i = 0; i < 810000; i++) data.set([...f(i % 900, (i / 900) | 0), 255], 4 * i);
+    return { data, width: 900, height: 900 };
+  };
+  const fields = paintBy(fieldsAt),
+    FOUR = ['#ffffff', '#1a1a1a', '#e5483a', '#f5b700'],
+    colorBy = (o, paint = []) => {
+      const t = Core.traceLines(fields, { ...O, ignoreFills: true }),
+        p = t.relief.pad,
+        c = Core.colorAreas(
+          fields,
+          t.relief,
+          { palette: FOUR, colorMatch: 'picture', ...o },
+          paint.map(s => ({ filament: s[0], x: s[1] + p, y: s[2] + p })),
+        );
+      const at = (x, y) => c.filament[Core.areaAt(t.relief.areas, t.relief.w, t.relief.h, x + p, y + p, 0).k - 1];
+      return { ...c, t, got: [at(250, 250), at(250, 650), at(650, 250), at(650, 650)] };
+    };
+  const four = colorBy({});
+  assert.equal(four.got[0], four.got[1], 'similar reds share a filament');
+  assert.deepEqual([...four.got].sort(), [1, 3, 3, 4], 'white stays part of the base');
+  assert.equal(four.suggested.length, 2);
+  assert.deepEqual(colorBy({ palette: FOUR.slice(0, 2) }).got, [1, 1, 1, 1], 'two filaments: no colors');
+  assert.equal(
+    new Set(colorBy({ palette: [...FOUR, '#111111', '#222222'] }).got).size,
+    4,
+    'both reds with more filaments',
+  );
+  assert.deepEqual(
+    colorBy({ palette: ['#ffffff', '#1a1a1a', '#0000ff', '#ff0000'], colorMatch: 'filaments' }).got,
+    [4, 4, 3, 1],
+    'nearest of my filaments',
+  );
+  assert.deepEqual(
+    colorBy({}, [
+      [2, 650, 650],
+      [9, 250, 250],
+    ]).got.slice(2),
+    [four.got[2], 2],
+    'chosen by hand',
+  );
+
+  // Colored parts are watertight and do not overlap; together with the base they fill exactly the plate
+  const inks = (c, o) => Core.buildParts(W, c.t.rings, { ...O, ...o }, c.fills),
+    sum = p => p.parts.reduce((s, q) => s + q.volume, 0),
+    plain = inks(four, { colorHeight: 0 });
+  for (const colorHeight of [0.4, 2])
+    for (const more of [{}, { margin: 'flush' }, { loop: 4 }, { magnet: 10, magnetThick: 1.5 }, { minLine: 0.4 }]) {
+      const k = inks(four, { colorHeight, palette: FOUR, ...more });
+      assert.deepEqual(
+        k.parts.map(p => p.filament),
+        [1, 2, 3, 4],
+      );
+      assert.equal(k.parts[3].name, 'Color 4 #F5B700');
+      k.parts.forEach(watertight);
+      const whole = inks(four, { colorHeight: 0, ...more });
+      assert(Math.abs(sum(k) - sum(whole)) < 0.5, `volume ${sum(k)} ${sum(whole)}`);
+      const z = [2, 5, 8].map(n => k.parts[2].v[n]);
+      assert(
+        Math.min(...z) >= 2 - colorHeight - 1e-5 && Math.max(...k.parts[2].v.filter((_, i) => i % 3 === 2)) <= 2 + 1e-5,
+      );
+    }
+  const dark = inks(colorBy({}, [[2, 250, 250]]), { colorHeight: 0.4 });
+  dark.parts.forEach(watertight);
+  assert(dark.parts[1].volume > plain.parts[1].volume + 500, 'dark areas belong to the relief');
+
+  // A gap of 2 mm in the line between two areas
+  const broken = image(900, 900, (x, y) => {
+    const q = x >= 50 && x < 850 && y >= 50 && y < 850;
+    return q && (x < 58 || x >= 842 || y < 58 || y >= 842 || (Math.abs(x - 450) < 5 && Math.abs(y - 450) > 9));
+  });
+  const areasWith = closeInner => Core.traceLines(broken, { ...O, closeInner }).relief.areas.list.length;
+  assert.deepEqual([0, 1.5, 3].map(areasWith), [1, 1, 2]);
+
+  // PrusaSlicer: one mesh, the list of parts covers all triangles
+  const prusa = Buffer.from(
+    await (await Core.make3mf(inks(four, { colorHeight: 0.4 }), 'A & B', 'prusa')).arrayBuffer(),
+  );
+  assert(prusa.includes('Metadata/Slic3r_PE_model.config') && !prusa.includes('model_settings.config'));
+
   // Cutting out: green shaded background, orange figure with a dark outline, red ball next to it
   const scene = { width: 300, height: 200, data: new Uint8ClampedArray(240000) },
     kind = (x, y) => (Math.hypot(x - 100, y - 100) < 50 ? 1 : Math.hypot(x - 240, y - 60) < 20 ? 2 : 0);
@@ -474,6 +573,45 @@ const strokes = (rings, y) => {
     [0, 1, 0],
     'loop snaps to the figure',
   );
+  // Busy background: patches in many greens and browns, a figure in two colors that also appear as small spots outside
+  const noise = (x, y) => ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) ** 2,
+    figureAt = (x, y) =>
+      Math.hypot((x - 200) / 70, (y - 150) / 100) < 1 || (Math.abs(x - 200) < 15 && y > 200 && y < 290),
+    meadow = { width: 400, height: 320, data: new Uint8ClampedArray(4 * 400 * 320) };
+  for (let y = 0; y < 320; y++)
+    for (let x = 0; x < 400; x++) {
+      const v = noise((x / 9) | 0, (y / 6) | 0),
+        u = noise((x / 17) | 0, (y / 11) | 0),
+        spot = u > 0.97;
+      const c =
+        figureAt(x, y) || spot
+          ? y < 130
+            ? [235, 210, 90]
+            : [220, 120, 40]
+          : [40 + 110 * u, 70 + 120 * v, 40 + 60 * u];
+      meadow.data.set([...c.map(k => k + 12 * noise(x, y)), 255], 4 * (y * 400 + x));
+    }
+  const wrong = (all, loop) => {
+    const m = Core.shrinkWrap(meadow, loop, 30, 0.95, all).inside;
+    return m.reduce((s, v, i) => s + (v !== (figureAt(i % 400, (i / 400) | 0) ? 1 : 0)), 0) / 128000;
+  };
+  const rough = Uint8Array.from({ length: 128000 }, (_, i) =>
+    Math.hypot(((i % 400) - 200) / 120, (((i / 400) | 0) - 160) / 145) < 1 ? 1 : 0,
+  );
+  assert(wrong(false, rough) < 0.01, `lasso on a busy background ${wrong(false, rough)}`);
+  assert(wrong(true, new Uint8Array(128000).fill(1)) < 0.01, 'remove a busy background');
+  // Smallest cut of a 3 x 3 grid (plus border): the weak link in the middle row gives way
+  const link = new Float32Array(8 * 25),
+    pull = new Float32Array(25),
+    join = (p, d, v) => {
+      link[8 * p + d] = link[8 * (p + [-6, -5, -4, -1, 1, 4, 5, 6][d]) + 7 - d] = v;
+    };
+  pull[11] = 9;
+  pull[13] = -9;
+  join(11, 4, 5);
+  join(12, 4, 2);
+  assert.deepEqual([...Core.minCut(5, pull, link)].slice(11, 14), [1, 1, 0]);
+
   assert.deepEqual(chosen(Core.wand(scene, 5 * 300 + 5, 60)), [1, 0, 0], 'wand takes the background');
   assert(!Core.plainBorder({ ...scene, data: scene.data.map((v, i) => (i % 4 < 3 && i < 60000 ? 255 - v : v)) }));
   assert(Core.plainBorder(two));

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Frank Beutell
-// Cartoon outline around the main figures.
+// Cartoon outline around the main figures, and closing gaps in the lines inside.
 // No page access (DOM), so it also runs in Node.js for the tests.
 (() => {
   'use strict';
-  const { distance, maskOf, regions, filled } = Core;
+  const { distance, maskOf, outside, regions, filled } = Core;
 
   /* Strengthens the outline of every main figure, growing outwards only, so the areas inside keep their size.
    Changes m and returns notes for the user. */
@@ -87,5 +87,43 @@
     return notes;
   }
 
-  Object.assign(Core, { addOutline });
+  /* Closes gaps up to `gap` pixels in lines inside the figure with a line `width` pixels wide. A ball of that size is rolled
+   through every area (trapped-ball segmentation); where it cannot pass, the area is split. Changes m. */
+  function closeInside(m, w, h, gap, width) {
+    const n = w * h,
+      open = outside(m, w, h),
+      near = distance(m, w, h, 1),
+      r2 = (gap / 2) ** 2,
+      { id, list } = regions(
+        maskOf(n, i => !m[i] && !open[i] && near[i] > r2),
+        w,
+        h,
+      ),
+      queue = new Int32Array(n);
+    let end = 0;
+    for (let i = 0; i < n; i++)
+      if (id[i]) {
+        if (list[id[i]].n > gap * gap) queue[end++] = i;
+        else id[i] = 0; // too small to become an area of its own
+      }
+    // Every part grows back to the lines; the new line is where two parts meet
+    const seam = new Uint8Array(n);
+    let found = false;
+    for (let a = 0; a < end; a++) {
+      const p = queue[a];
+      for (const q of [p - 1, p + 1, p - w, p + w])
+        if (!m[q] && !open[q]) {
+          if (!id[q]) {
+            id[q] = id[p];
+            queue[end++] = q;
+          } else if (id[q] !== id[p]) found = seam[p] = 1;
+        }
+    }
+    if (!found) return;
+    const to = distance(seam, w, h, 1),
+      half = (width / 2) ** 2;
+    for (let i = 0; i < n; i++) if (to[i] <= half && !open[i]) m[i] = 1;
+  }
+
+  Object.assign(Core, { addOutline, closeInside });
 })();

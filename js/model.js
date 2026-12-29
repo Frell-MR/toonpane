@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Frank Beutell
-// Contours to watertight 3D parts (base, relief).
+// Contours to watertight 3D parts (base, relief, one more for each color).
 // No page access (DOM), so it also runs in Node.js for the tests.
 (() => {
   'use strict';
@@ -24,6 +24,16 @@
         y += (k * (r[j][1] + r[i][1])) / 6;
       }
     return [a, x, y];
+  };
+
+  // Even-odd test of a point against all rings of a shape
+  const contains = (rings, x, y) => {
+    let on = false;
+    for (const r of rings)
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++)
+        if (r[i][1] > y !== r[j][1] > y && x < r[i][0] + ((y - r[i][1]) / (r[j][1] - r[i][1])) * (r[j][0] - r[i][0]))
+          on = !on;
+    return on;
   };
 
   // Outer ring as evenly spaced points, at most `max` of them.
@@ -71,8 +81,9 @@
   }
 
   /* W: loaded manifold library. o.margin: mm around the lines, or 'flush' for a base that ends exactly at the relief.
-   Returns the parts (base, relief) as triangle meshes. */
-  function buildParts(W, rings, o) {
+   fills: { filament, x, y } for each enclosed area, with a point inside it in mm. Areas with filament 1 stay part of the base.
+   o.colorHeight: how deep the colors reach into the base. Returns the parts as triangle meshes. */
+  function buildParts(W, rings, o, fills = []) {
     const trash = new Set(),
       M = x => (trash.add(x), x),
       CS = W.CrossSection,
@@ -83,6 +94,50 @@
     const fill = c => M(CS.nonZero(c.toPolygons().filter(r => ringArea(r) > 0.5)));
     const offset = (c, d) => (d ? M(c.offset(d, 'Round', 2, SEG)) : c);
     const split = c => c.decompose().map(M);
+    // One flat shape per filament, without overlaps. They reach a little under the lines, so that no base color shows at the edges.
+    const colorShapes = (relief, base, fills) => {
+      const shapes = new Map(),
+        under = Math.max(0, Math.min(0.25, o.minLine / 2 - 0.1));
+      let left = fills.filter(f => f.filament > 1);
+      if (!left.length) return shapes;
+      for (const hole of split(M(fill(relief).subtract(relief)))) {
+        if (!left.length) break;
+        const b = hole.bounds(),
+          rings = hole.toPolygons(),
+          inside = f =>
+            f.x > b.min[0] && f.x < b.max[0] && f.y > b.min[1] && f.y < b.max[1] && contains(rings, f.x, f.y),
+          f = left.find(inside);
+        if (!f) continue;
+        left = left.filter(g => g !== f);
+        shapes.set(f.filament, [...(shapes.get(f.filament) || []), ...rings]);
+      }
+      let used = null;
+      const put = (f, c) => {
+        if (used) c = M(c.subtract(used));
+        used = used ? M(used.add(c)) : c;
+        shapes.set(f, shapes.get(f) instanceof CS ? M(shapes.get(f).add(c)) : c);
+      };
+      const order = [...shapes.keys()].sort((a, b) => a - b);
+      for (const f of order) put(f, M(M(offset(M(CS.evenOdd(shapes.get(f))), under).simplify(0.01)).intersect(base)));
+      // Strips of base under thin lines would be too narrow to print, so a color next to them takes them over
+      const rest = M(M(base.subtract(used)).intersect(relief)),
+        thin = M(rest.subtract(offset(offset(rest, -0.2), 0.21)));
+      if (!thin.isEmpty())
+        for (const f of order) put(f, M(M(offset(shapes.get(f), 0.45).intersect(thin)).subtract(used)));
+      for (const f of order) {
+        const c = M(
+          CS.nonZero(
+            shapes
+              .get(f)
+              .toPolygons()
+              .filter(r => Math.abs(ringArea(r)) > 0.02),
+          ),
+        );
+        if (c.isEmpty()) shapes.delete(f);
+        else shapes.set(f, c);
+      }
+      return shapes;
+    };
     try {
       let relief = M(M(CS.evenOdd(rings)).simplify(0.02));
       if (relief.isEmpty()) return null;
@@ -172,7 +227,16 @@
           );
       }
 
+      // Colored areas replace the top of the base, so the surface between the lines stays flat
+      const colored = o.colorHeight > 0 ? colorShapes(relief, base, fills) : new Map(),
+        depth3 = Math.min(o.colorHeight, o.baseHeight),
+        inlay = (c, over) => M(M(c.extrude(depth3 + over)).translate([0, 0, o.baseHeight - depth3]));
       let base3 = M(base.extrude(o.baseHeight));
+      for (const c of colored.values())
+        base3 = M(
+          base3.subtract(depth3 < o.baseHeight ? inlay(c, 1) : M(M(c.extrude(o.baseHeight + 2)).translate([0, 0, -1]))),
+        );
+      const inlays = new Map([...colored].sort((a, b) => a[0] - b[0]).map(([f, c]) => [f, inlay(c, 0)]));
       if (o.magnet > 0) {
         const r = o.magnet / 2 + 0.1,
           depth = Math.min(o.magnetThick + 0.1, o.baseHeight - 0.6);
@@ -204,15 +268,19 @@
               spot = [(k.min[0] + k.max[0]) / 2, (k.min[1] + k.max[1]) / 2];
             }
           }
-          if (fits(spot))
-            base3 = M(
-              base3.subtract(M(M(W.Manifold.cylinder(depth + 1, r, r, SEG)).translate([spot[0], spot[1], -1]))),
-            );
-          else notes.push('There is no room for the magnet in the base.');
+          if (fits(spot)) {
+            const pocket = M(M(W.Manifold.cylinder(depth + 1, r, r, SEG)).translate([spot[0], spot[1], -1]));
+            base3 = M(base3.subtract(pocket));
+            for (const [f, c] of inlays) inlays.set(f, M(c.subtract(pocket)));
+          } else notes.push('There is no room for the magnet in the base.');
         }
       }
-      const relief3 = M(M(relief.extrude(o.reliefHeight)).translate([0, 0, o.baseHeight]));
-      for (const n of [base3, relief3]) if (n.status() !== 'NoError') throw new Error('Mesh error: ' + n.status());
+      let relief3 = M(M(relief.extrude(o.reliefHeight)).translate([0, 0, o.baseHeight]));
+      if (inlays.has(2)) relief3 = M(relief3.add(inlays.get(2)));
+      inlays.delete(2);
+      for (const [f, c] of inlays) if (c.isEmpty()) inlays.delete(f);
+      for (const n of [base3, relief3, ...inlays.values()])
+        if (n.status() !== 'NoError') throw new Error('Mesh error: ' + n.status());
       const mesh = n => {
         const g = n.getMesh(),
           k = g.numProp,
@@ -221,17 +289,22 @@
         return { v, t: new Uint32Array(g.triVerts), volume: n.volume() };
       };
       b = base.bounds();
-      // Every part becomes its own entry with its own filament in the slicer. More parts, such as
-      // colored areas, can be appended here; preview and export follow the list.
+      // Every part becomes its own entry with its own filament in the slicer; preview and export follow the list
       const parts = [
         { name: 'Base', filament: 1, ...mesh(base3) },
         { name: 'Relief', filament: 2, ...mesh(relief3) },
+        ...[...inlays].map(([f, c]) => ({
+          name: `Color ${f}${o.palette?.[f - 1] ? ' ' + o.palette[f - 1].toUpperCase() : ''}`,
+          filament: f,
+          ...mesh(c),
+        })),
       ];
       return {
         parts,
         size: [b.max[0] - b.min[0], b.max[1] - b.min[1], o.baseHeight + o.reliefHeight],
         center: [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2],
         area: base.area(),
+        inks: colored.size + 1, // filaments in each colored layer
         hang: hang && [hang.x, hang.y],
         notes,
       };

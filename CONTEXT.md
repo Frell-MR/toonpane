@@ -5,14 +5,15 @@ Background for everyone who changes the code: terms, decisions and traps. How to
 ## The path from picture to print
 
 ```
-picture -> line mask -> cleaned mask -> outline -> contours in mm -> 3D parts -> 3MF
-           detect.js    trace.js        outline.js trace.js          model.js    export3mf.js
+picture -> line mask -> cleaned mask -> outline -> contours in mm -> colors    -> 3D parts -> 3MF
+           detect.js    trace.js        outline.js trace.js          colors.js    model.js    export3mf.js
 ```
 
 1. `findMotif` finds the motif on a small preview of the picture, so empty borders do not count towards the size.
 2. `traceLines` runs on the cropped picture. It detects the lines, applies erased areas, removes specks, widens thin lines, adds the outline and returns closed contours.
-3. `buildParts` builds the base and the relief as watertight meshes.
-4. `make3mf` writes the file.
+3. `colorAreas` gives every enclosed area a filament number.
+4. `buildParts` builds the base, the relief and one part per color as watertight meshes.
+5. `make3mf` writes the file.
 
 Everything before `main.js` works without the page (no DOM). That is why the tests can run it in Node.js. Keep it that way.
 
@@ -35,7 +36,7 @@ Motif size is the longer side of the drawing **without** outline, margin and han
 
 There are two separate steps, because they work on different things.
 
-**Cut out** changes the picture before any lines are detected. Removed pixels are painted white, or with the background color when a single part is removed. Settings that depend on the picture (`fits`) are chosen again after each cut, unless the user changed them. The magic lasso (`shrinkWrap`) learns the background from the colors along the loop and removes it from there inwards. It therefore works best on backgrounds with few colors. If nothing stands out, it uses the loop as it was drawn.
+**Cut out** changes the picture before any lines are detected. Removed pixels are painted white, or with the background color when a single part is removed. Settings that depend on the picture (`fits`) are chosen again after each cut, unless the user changed them. The magic lasso (`shrinkWrap`) learns the background from the colors along the loop and removes it from there inwards. If the background has more than six common colors, `findFigure` takes over: it learns the colors of figure and background as two mixtures of normal distributions and looks for the cheapest border between them (GrabCut). It does this on a copy of 360 pixels and then once more in full size along the edge. The first way stays for plain backgrounds, because it is exact to the pixel and keeps fine strokes. If nothing stands out, it uses the loop as it was drawn.
 
 **Erase** (`cut` in `erase.js`) removes lines from the line mask. Where that opens a figure, a new line closes it along the cut.
 
@@ -71,9 +72,20 @@ Settings that belong to a picture are listed in `PER_PICTURE` and are not stored
 
 - The file holds **one object with one part per filament**. The filament number of each part is stored as `extruder` in `Metadata/model_settings.config`, which is where Bambu Studio reads it.
 - **Do not add color resources** (`basematerials`). Bambu Studio then drops the assignment above and opens its color dialog.
-- PrusaSlicer 2.7 does not keep the parts together (see Known limits in the README).
-- Part names and numbers follow the list `parts` from `buildParts`. Preview and export work with any number of parts. Colored areas for version 0.2 belong there.
+- Bambu Studio and OrcaSlicer add missing filaments when they open the file, but with colors of their own. That is why the part names contain the color.
+- PrusaSlicer splits an object made of components into separate objects and puts each on the bed. Its file therefore has **one mesh** for the whole object, and `Metadata/Slic3r_PE_model.config` lists which triangles belong to which part. PrusaSlicer reads that list only if the model carries `slic3rpe:Version3mf`.
+- Part names and numbers follow the list `parts` from `buildParts`. Preview and export work with any number of parts.
 - The mesh of every part must be watertight. The tests check that each edge has exactly one partner.
+
+## Colors
+
+An enclosed area gets one filament. `areaColors` takes the median color of its pixels, so that soft edges and specks do not count. `groupColors` then joins similar colors until there are as many groups as filaments. Base and relief are fixed groups: a white area stays base, a black one becomes part of the relief. Weights are the square root of the area, otherwise small striking areas would take the color of large neighbors.
+
+Choices by hand (`paint`) are points in picture coordinates, like those for narrow areas. Colors of filaments 3 and up follow the picture (`auto`) unless the user works with "My filaments".
+
+In the model, colors replace the top layers of the base. The lower layers stay in one color and need no filament change. The colored shapes reach 0.25 mm under the lines, so that no base color shows at the edges. Strips of base under a thin line would be too narrow to print; a color next to them takes them over. `calculate` keeps the traced lines (`kept`) while only colors change, because tracing takes most of the time.
+
+`closeInside` splits areas that are connected only through a gap. It is off by default, because it also divides areas at places that are narrow on purpose.
 
 ## Smoothing lines
 

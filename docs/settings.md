@@ -4,6 +4,85 @@ Every setting, with the text of its tooltip. The app hides settings that have no
 
 *This page is generated from `js/options.js`. Do not edit it by hand; run `node tools/settings-doc.cjs`.*
 
+## Colors
+
+### Number of filaments
+
+How many filaments your printer can use for one print. 2 gives a base and raised lines, for coloring in or for window pictures. With 3 or more, the areas between the lines are printed in the colors of your picture: filament 1 is the base, 2 the relief, all others are for the areas.
+
+- **Default:** 2
+- **Values:** 2 to 8
+
+### Choose colors from
+
+“The picture” looks for the colors that suit your picture best, and you load filaments to match. “My filaments” works the other way round: set the colors below to the filaments you have, and every area gets the closest one.
+
+- **Default:** The picture
+- **Values:** The picture, My filaments
+
+### Color depth
+
+How many layers of the base are printed in color, counted from its top. More layers cover better and glow more evenly in a window, but every layer needs its own filament changes. At the number of base layers or above, the color goes all the way through. The total height stays the same.
+
+- **Default:** 2 layers
+- **Values:** 1 to 30 layers
+
+### Filament 1, base
+
+Color of the base. Areas of the picture in nearly this color stay part of the base. The file for the slicer holds filament numbers, so load a filament of this color as number 1 there.
+
+- **Default:** #ffffff
+- **Values:** any color
+
+### Filament 2, relief
+
+Color of the raised lines. Areas of the picture in nearly this color are printed with it, too. The file for the slicer holds filament numbers, so load a filament of this color as number 2 there.
+
+- **Default:** #1a1a1a
+- **Values:** any color
+
+### Filament 3
+
+Color of filament 3. With “The picture”, it is chosen automatically, and a color you pick here replaces it in the preview without changing which areas belong to it. With “My filaments”, set it to the filament you have loaded as number 3.
+
+- **Default:** automatic
+- **Values:** any color
+
+### Filament 4
+
+Color of filament 4. With “The picture”, it is chosen automatically, and a color you pick here replaces it in the preview without changing which areas belong to it. With “My filaments”, set it to the filament you have loaded as number 4.
+
+- **Default:** automatic
+- **Values:** any color
+
+### Filament 5
+
+Color of filament 5. With “The picture”, it is chosen automatically, and a color you pick here replaces it in the preview without changing which areas belong to it. With “My filaments”, set it to the filament you have loaded as number 5.
+
+- **Default:** automatic
+- **Values:** any color
+
+### Filament 6
+
+Color of filament 6. With “The picture”, it is chosen automatically, and a color you pick here replaces it in the preview without changing which areas belong to it. With “My filaments”, set it to the filament you have loaded as number 6.
+
+- **Default:** automatic
+- **Values:** any color
+
+### Filament 7
+
+Color of filament 7. With “The picture”, it is chosen automatically, and a color you pick here replaces it in the preview without changing which areas belong to it. With “My filaments”, set it to the filament you have loaded as number 7.
+
+- **Default:** automatic
+- **Values:** any color
+
+### Filament 8
+
+Color of filament 8. With “The picture”, it is chosen automatically, and a color you pick here replaces it in the preview without changing which areas belong to it. With “My filaments”, set it to the filament you have loaded as number 8.
+
+- **Default:** automatic
+- **Values:** any color
+
 ## Lines
 
 ### Line detection
@@ -33,6 +112,13 @@ Deletes dots and closes holes smaller than this area. Useful for scans and photo
 
 - **Default:** 0.5 mm²
 - **Values:** 0 to 10 mm²
+
+### Close gaps in inner lines up to
+
+Closes breaks in the lines inside the figure with a new piece of line, so that neighboring areas can have different colors. It also divides areas at places narrower than this, so use the smallest value that works. Gaps in the outer line have their own setting under “Cartoon outline”.
+
+- **Default:** off
+- **Values:** off to 4 mm
 
 ### Ignore dark fills and shadows
 
@@ -254,18 +340,11 @@ Thickness of your magnet. At least 0.6 mm of base stays above it, so thick magne
 - **Default:** 1 mm
 - **Values:** 0.5 to 5 mm
 
-## Preview colors
+## Slicer
 
-### Base, filament 1
+### Save the 3MF for
 
-Color of the base in this preview only. For the print, assign a filament to the part “Base” in your slicer.
+The slicers read the parts and their filament numbers in different ways. Choose the one you use, so that all parts stay together in one object and each has its filament.
 
-- **Default:** #ffffff
-- **Values:** any color
-
-### Relief, filament 2
-
-Color of the relief in this preview only. For the print, assign a filament to the part “Relief” in your slicer.
-
-- **Default:** #1a1a1a
-- **Values:** any color
+- **Default:** Bambu Studio, Orca
+- **Values:** Bambu Studio, Orca, PrusaSlicer

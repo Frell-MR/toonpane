@@ -14,6 +14,7 @@ function settingsDoc() {
     size: 'automatic',
     ignoreFills: 'automatic',
     invert: 'automatic',
+    ...Object.fromEntries([3, 4, 5, 6, 7, 8].map(n => ['color' + n, 'automatic'])),
   };
   const start = i =>
     AUTO[i.id] ||

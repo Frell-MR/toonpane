@@ -54,7 +54,7 @@ Nothing updates by itself, and nothing has to: the included versions keep workin
 - **manifold-3d:** `npm view manifold-3d version` shows the newest one. `npm pack manifold-3d && tar xzf manifold-3d-*.tgz && node tools/pack-manifold.cjs package` packs it. Then change the version in the README, run the tests and compare a print file with the old version.
 - **Fonts:** replace them only if a glyph is missing or broken. They come from `@fontsource-variable/figtree` and `@fontsource-variable/grandstander`.
 - **GitHub Actions:** Dependabot opens a pull request.
-- **Bambu Studio:** after a larger update, check that a 3MF still opens as two parts, each with its filament. The file relies on how Bambu Studio reads `Metadata/model_settings.config`.
+- **Bambu Studio:** after a larger update, check that a 3MF still opens as one object with one part per filament. The file relies on how Bambu Studio reads `Metadata/model_settings.config`.
 
 ## Releasing a version
 
