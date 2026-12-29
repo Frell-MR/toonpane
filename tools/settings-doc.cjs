@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Frell-MR and contributors
+// Copyright (c) 2026 Frank Beutell
 // node tools/settings-doc.cjs - writes docs/settings.md from js/options.js, so the list never goes out of date
 const fs = require('node:fs'),
   path = require('node:path'),

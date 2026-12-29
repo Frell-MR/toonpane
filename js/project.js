@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Frell-MR and contributors
+// Copyright (c) 2026 Frank Beutell
 // Project files: picture, settings, cutouts and erased parts in one JSON file. Presets: only the settings, as short JSON text.
 // No page access (DOM), so it also runs in Node.js for the tests.
 (() => {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Frell-MR and contributors
+// Copyright (c) 2026 Frank Beutell
 // Every setting of the app in one list: control, range, default and tooltip.
 // `when` hides a control while it has no effect.
 globalThis.OPTIONS = [

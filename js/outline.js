@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Frell-MR and contributors
+// Copyright (c) 2026 Frank Beutell
 // Cartoon outline around the main figures.
 // No page access (DOM), so it also runs in Node.js for the tests.
 (() => {

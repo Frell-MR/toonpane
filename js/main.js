@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Frell-MR and contributors
+// Copyright (c) 2026 Frank Beutell
 // User interface, history and picture views; connects everything.
 {
   ('use strict');

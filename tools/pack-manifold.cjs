@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Frell-MR and contributors
+// Copyright (c) 2026 Frank Beutell
 // Packs manifold-3d as a classic script with embedded WASM, so that the app runs without a web server.
 //   npm pack manifold-3d && tar xzf manifold-3d-*.tgz && node tools/pack-manifold.cjs package
 const fs = require('node:fs'),

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Frell-MR and contributors
+// Copyright (c) 2026 Frank Beutell
 // 3D parts to a 3MF file.
 // No page access (DOM), so it also runs in Node.js for the tests.
 (() => {

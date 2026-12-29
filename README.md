@@ -163,7 +163,7 @@ Use pictures you made yourself or have the rights to. The sample motifs were dra
 
 ## License
 
-Copyright (c) 2026 Frell-MR and contributors
+Copyright (c) 2026 Frank Beutell
 
 ToonPane is free software under the GNU Affero General Public License, version 3 only (`AGPL-3.0-only`). The full text is in [LICENSE.txt](LICENSE.txt). In short, and without replacing that text:
 
