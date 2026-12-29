@@ -479,6 +479,11 @@ const strokes = (rings, y) => {
   assert.equal(four.got[0], four.got[1], 'similar reds share a filament');
   assert.deepEqual([...four.got].sort(), [1, 3, 3, 4], 'white stays part of the base');
   assert.equal(four.suggested.length, 2);
+  const five = colorBy({ palette: [...FOUR, '#111111'] }).got;
+  assert(
+    five.every((f, i) => f === four.got[i] || f === 5) && five.filter(f => f === 5).length === 1,
+    'one more filament keeps all other numbers',
+  );
   assert.deepEqual(colorBy({ palette: FOUR.slice(0, 2) }).got, [1, 1, 1, 1], 'two filaments: no colors');
   assert.equal(
     new Set(colorBy({ palette: [...FOUR, '#111111', '#222222'] }).got).size,

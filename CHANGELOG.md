@@ -2,6 +2,11 @@
 
 All versions so far are from December 2026.
 
+## 0.2.1
+- The color of a filament can be changed right in the **Color** view, and **+** selects the new filament.
+- With one more filament, all others keep their number, their areas and the colors you chose.
+- A tap with a small slip of the pointer colors the area instead of drawing an empty frame.
+
 ## 0.2.0
 - **Color printing**: choose 2 to 8 filaments. With 3 or more, the areas between the lines become parts of their own, in the colors of the picture or in those of your filaments.
 - **Color** view: tap an area, or draw a frame around several, to give it another filament.

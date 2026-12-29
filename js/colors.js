@@ -48,7 +48,8 @@
   const SAME = 0.03 ** 2; // differences that are hard to see
 
   /* Groups the colors of the areas into at most `free` new ones. Colors close to a fixed one (base, relief) use that one.
-   Ward's method: always join the two groups where it changes the picture least. */
+   Ward's method: always join the two groups where it changes the picture least. The new groups are numbered so that one more
+   filament only splits a group and all others keep their number. */
   function groupColors(colors, sizes, fixed, free) {
     const groups = fixed.map(rgb => ({ rgb, lab: toLab(rgb), weight: Infinity, members: [] }));
     const join = (a, b) => {
@@ -68,7 +69,7 @@
       if (near) join(near, one);
       else groups.push(one);
     }
-    while (groups.length > fixed.length + free) {
+    const joinClosest = () => {
       let best = [Infinity];
       for (let j = fixed.length; j < groups.length; j++)
         for (let i = 0; i < j; i++) {
@@ -78,9 +79,17 @@
             cost = weight * far(a.lab, b.lab);
           if (cost < best[0]) best = [cost, i, j];
         }
-      join(groups[best[1]], groups.splice(best[2], 1)[0]);
-    }
-    return groups;
+      const gone = groups.splice(best[2], 1)[0];
+      join(groups[best[1]], gone);
+      return gone;
+    };
+    while (groups.length > fixed.length + free) joinClosest();
+    // Joining goes on to the end to find the order: what would disappear last comes first
+    const result = groups.map(g => ({ ...g, members: [...g.members] })),
+      place = new Map(groups.map((g, i) => [g, i])),
+      numbered = [];
+    while (groups.length > fixed.length) numbered.unshift(result[place.get(joinClosest())]);
+    return [...result.slice(0, fixed.length), ...numbered];
   }
 
   /* Filament number of every area, and the colors suggested for filaments 3 and up (fewer if the picture has fewer).

@@ -804,3 +804,12 @@ a {
     padding-inline: 3px;
   }
 }
+#pick {
+  width: 48px;
+  height: 40px;
+  padding: 2px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+}

@@ -271,6 +271,9 @@
       b.firstElementChild.style.background = v['color' + n];
     }
     if (+picked('filament') > v.colors) $('f-1').checked = true;
+    const now = picked('filament');
+    $('pick-number').textContent = now;
+    $('pick').value = v['color' + now];
     $('filament-count').textContent = `${v.colors} filaments`;
     $('fewer').disabled = v.colors <= item.colors.min;
     $('more').disabled = v.colors >= item.colors.max;
@@ -1022,7 +1025,7 @@
       between = (v, i) => v >= Math.min(p[i], q[i]) && v <= Math.max(p[i], q[i]),
       hits = traced.areas.list.filter(g => between(g.x, 0) && between(g.y, 1));
     if (hits.length) paintAreas(hits, filament);
-    else say('There is no area with its middle inside the frame.');
+    else paintAt(a, filament); // a tap with a slip of the pointer
   };
   $('unpaint').addEventListener('click', () => {
     if (!paint.length) return;
@@ -1030,12 +1033,26 @@
     commit();
     compute();
   });
+  // The color field works on the setting of the chosen filament
+  for (const type of ['input', 'change'])
+    $('pick').addEventListener(type, () => {
+      const e = $('color' + picked('filament'));
+      e.value = $('pick').value;
+      e.dispatchEvent(new Event(type, { bubbles: true }));
+    });
+  for (const e of document.querySelectorAll('input[name=filament]')) {
+    e.addEventListener('change', () => showPalette(values()));
+    e.parentElement.addEventListener('pointerdown', () => {
+      if (e.checked) e.parentElement.addEventListener('click', () => $('pick').click(), { once: true });
+    });
+  }
   for (const [id, d] of [
     ['fewer', -1],
     ['more', 1],
   ])
     $(id).addEventListener('click', () => {
       set(item.colors, get(item.colors) + d);
+      if (d > 0) $('f-' + get(item.colors)).checked = true;
       commit();
       compute();
     });

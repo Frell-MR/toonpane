@@ -150,7 +150,7 @@ Two filaments give a base and raised lines. If your printer can use more, the ar
 
 Areas in nearly the color of the base or the relief are printed with that filament and need no extra one.
 
-**Change single areas** in the **Color** view: choose a filament, then tap an area, or draw a frame around several. A frame takes every area whose middle lies inside. **Automatic colors** forgets what you chose by hand. This is also the way to color a black and white drawing.
+**Change single areas** in the **Color** view: choose a filament, then tap an area, or draw a frame around several. A frame takes every area whose middle lies inside. The color field next to the filaments, or a second tap on a filament, changes its color. **+** adds a filament. **Automatic colors** forgets which areas you chose by hand. This is also the way to color a black and white drawing.
 
 **Color depth** is the number of base layers printed in color, counted from the top. 2 layers need few filament changes. Use more if the base shines through, and the whole base for a window picture that glows in color. The number of filament changes is shown below the preview; on printers with one nozzle, every change takes time and purges filament.
 

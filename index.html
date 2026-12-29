@@ -5,7 +5,7 @@
 <title>ToonPane</title>
 <meta name="description" content="Turns line art and clipart into 3D-printable cartoon reliefs for window pictures, wall art or coloring in. Runs in the browser and saves a 3MF with a separate part for each filament.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="style.css?v=0.2.0">
+<link rel="stylesheet" href="style.css?v=0.2.1">
 </head><body>
 <script>
 // On narrow screens the preview comes first, also in keyboard order.
@@ -53,7 +53,8 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
   </div>
   <div id="painter" class="tools" hidden>
     <div id="palette" class="choice" role="radiogroup" aria-label="Filament for the area"><label title="Filament 1, base"><span class="swatch"></span><input type="radio" name="filament" id="f-1" value="1" checked>1</label><label title="Filament 2, relief"><span class="swatch"></span><input type="radio" name="filament" id="f-2" value="2">2</label><label title="Filament 3"><span class="swatch"></span><input type="radio" name="filament" id="f-3" value="3">3</label><label title="Filament 4"><span class="swatch"></span><input type="radio" name="filament" id="f-4" value="4">4</label><label title="Filament 5"><span class="swatch"></span><input type="radio" name="filament" id="f-5" value="5">5</label><label title="Filament 6"><span class="swatch"></span><input type="radio" name="filament" id="f-6" value="6">6</label><label title="Filament 7"><span class="swatch"></span><input type="radio" name="filament" id="f-7" value="7">7</label><label title="Filament 8"><span class="swatch"></span><input type="radio" name="filament" id="f-8" value="8">8</label></div>
-    <button type="button" class="help" id="help-painter" aria-label="Help: Coloring" aria-expanded="false" data-tip="Choose a filament, then tap an area to print it in that color, or draw a frame around several. A frame takes every area whose middle lies inside. Filament 1 is the base, 2 the relief. “Automatic colors” forgets what you chose by hand. If two areas always change together, there is a gap in the line between them: close it with “Close gaps in inner lines up to”.">?</button>
+    <button type="button" class="help" id="help-painter" aria-label="Help: Coloring" aria-expanded="false" data-tip="Choose a filament, then tap an area to print it in that color, or draw a frame around several. The color field, or a second tap on the filament, changes its color. A frame takes every area whose middle lies inside. Filament 1 is the base, 2 the relief. “Automatic colors” forgets what you chose by hand. If two areas always change together, there is a gap in the line between them: close it with “Close gaps in inner lines up to”.">?</button>
+    <label id="pick-row" class="tool-row">Color of filament <span id="pick-number">1</span><input type="color" id="pick" value="#ffffff"></label>
     <div class="tool-row"><button id="fewer" aria-label="One filament less">−</button><span id="filament-count" role="status"></span><button id="more" aria-label="One filament more">+</button></div>
     <span class="grow"></span><button id="unpaint" disabled>Automatic colors</button><button id="undo5" disabled>Undo</button>
   </div>
@@ -65,23 +66,23 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
 <div id="frame" hidden></div>
 <div id="tip" role="tooltip" hidden></div>
 <!-- Order matters: every file uses only what is loaded before it -->
-<script src="vendor/manifold.js?v=0.2.0"></script>
-<script src="js/version.js?v=0.2.0"></script>
-<script src="js/options.js?v=0.2.0"></script>
-<script src="js/samples.js?v=0.2.0"></script>
-<script src="js/raster.js?v=0.2.0"></script>
-<script src="js/erase.js?v=0.2.0"></script>
-<script src="js/figure.js?v=0.2.0"></script>
-<script src="js/cutout.js?v=0.2.0"></script>
-<script src="js/detect.js?v=0.2.0"></script>
-<script src="js/outline.js?v=0.2.0"></script>
-<script src="js/simplify.js?v=0.2.0"></script>
-<script src="js/smooth.js?v=0.2.0"></script>
-<script src="js/colors.js?v=0.2.0"></script>
-<script src="js/trace.js?v=0.2.0"></script>
-<script src="js/model.js?v=0.2.0"></script>
-<script src="js/export3mf.js?v=0.2.0"></script>
-<script src="js/project.js?v=0.2.0"></script>
-<script src="js/viewer.js?v=0.2.0"></script>
-<script src="js/main.js?v=0.2.0"></script>
+<script src="vendor/manifold.js?v=0.2.1"></script>
+<script src="js/version.js?v=0.2.1"></script>
+<script src="js/options.js?v=0.2.1"></script>
+<script src="js/samples.js?v=0.2.1"></script>
+<script src="js/raster.js?v=0.2.1"></script>
+<script src="js/erase.js?v=0.2.1"></script>
+<script src="js/figure.js?v=0.2.1"></script>
+<script src="js/cutout.js?v=0.2.1"></script>
+<script src="js/detect.js?v=0.2.1"></script>
+<script src="js/outline.js?v=0.2.1"></script>
+<script src="js/simplify.js?v=0.2.1"></script>
+<script src="js/smooth.js?v=0.2.1"></script>
+<script src="js/colors.js?v=0.2.1"></script>
+<script src="js/trace.js?v=0.2.1"></script>
+<script src="js/model.js?v=0.2.1"></script>
+<script src="js/export3mf.js?v=0.2.1"></script>
+<script src="js/project.js?v=0.2.1"></script>
+<script src="js/viewer.js?v=0.2.1"></script>
+<script src="js/main.js?v=0.2.1"></script>
 </body></html>
