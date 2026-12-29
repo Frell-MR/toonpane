@@ -1,0 +1,174 @@
+# ToonPane
+
+Turn line art and clipart into 3D-printable cartoon reliefs: a flat base with raised lines. Hang the print in a window, use it as wall art, or color it in.
+
+![ToonPane turning a snail drawing into a relief](docs/app.png)
+
+**Live:** https://frell-mr.github.io/toonpane/ (planned, not online yet)
+
+Everything runs in your browser. There is no installation and no server, and your pictures never leave your device.
+
+## Quick start
+
+1. Choose a picture (PNG, JPG, WebP or SVG), drop it on the page or paste it. You can also start with a sample motif.
+2. Check the lines in the 3D preview. If something is missing or too much turns black, adjust **Sensitivity** or switch **Line detection**.
+3. Open **Cut out** to clean up the picture itself, for example to remove its background, or **Erase** to remove single parts of the relief, such as a signature. Both are optional.
+4. Set the base shape, the size and the number of layers.
+5. Click **Download 3MF** and open the file in your slicer.
+
+The [user guide](docs/guide.md) explains every step and tool with pictures, starting points for coloring in, window pictures and wall art, and what to do if something looks wrong. All settings are listed in [docs/settings.md](docs/settings.md).
+
+### Printing in Bambu Studio
+
+- The note "The 3mf is not from Bambu Lab, load geometry data and color data only." is normal.
+- **Objects** lists two parts, `Base` (filament 1) and `Relief` (filament 2). Each can get its own filament.
+- Set **Layer height** and **Initial layer height** to the same values as in ToonPane. A single filament change between base and relief is then enough.
+
+## Features
+
+### Line detection
+- **Dark lines** uses the lines already drawn in the picture, also in colored and shaded pictures
+- **Color areas** draws a line wherever two colors meet, for clipart without outlines
+- Automatic sensitivity, recognition of light lines on a dark background, and correction of uneven light in photographed drawings
+- Lines that are too thin to print are widened to a minimum width; specks are removed
+
+### Cartoon outline
+- A bolder line around the main figure that grows outwards only, so the areas inside keep their size
+- Small gaps in the outer line are bridged; narrow slits next to it are filled
+- Loose strokes and small extras stay thin
+
+### Cutting out the picture
+- "Remove background" with one click
+- Magic lasso: circle something roughly, and the loop snaps to its edge
+- Freehand lasso, magic wand, eraser and a brush that brings the picture back
+- Zoom with buttons, mouse wheel, trackpad or two fingers
+
+### Erasing in the relief
+- Remove a part with one tap, paint over it with a brush, or cut it out with a lasso
+- The outline closes along the cut; "Bring back" undoes erasing
+
+### Base and size
+- Silhouette, rectangle or circle, with a margin or flush with the outline
+- Bridges hold separate parts together
+- The motif size is chosen from the finest details, normally 100 mm and up to 200 mm overall
+- Base and relief height are set in layers, from a one-layer sheet to a sturdy plate
+- Optional hanging loop above the center of mass, and magnet pocket
+
+### Working with it
+- 3D preview with rotation and zoom
+- Smooths jagged lines without changing their width
+- Shows areas that are too narrow, and merges or fills them one by one or all at once
+- Copy or save the settings as a preset and use them for similar pictures
+- Save a project with its picture, settings and cuts, and open it again later
+- A tooltip for every setting, a reset button for every changed setting, and undo and redo for up to 100 steps
+- Light and dark theme, following the system
+
+## Known limits
+
+- Made for line art and clipart. Photos are planned for a later version.
+- Two filaments: base and relief. Separate parts for colored areas are planned for version 0.2.
+- PrusaSlicer 2.7 loads the two parts as separate objects and puts the relief on the print bed. This is planned to be fixed in version 0.2.
+
+## Project structure
+
+```
+index.html          Page markup, loads the scripts in order
+style.css           Styles, light and dark theme
+js/
+  version.js        Version number
+  options.js        Every setting: control, range, default, tooltip
+  samples.js        Sample motifs, drawn for this project
+  raster.js         Distance maps, regions, thinning, minimum line width
+  detect.js         Picture to line mask
+  cutout.js         Magic lasso, wand and background removal in the source picture
+  erase.js          Erased areas, finding the part under a tap
+  outline.js        Cartoon outline
+  trace.js          Line mask to contours in mm, automatic size
+  model.js          Contours to 3D parts (base, relief)
+  export3mf.js      3D parts to a 3MF file
+  smooth.js         Smooths lines along their center
+  simplify.js       Finds, merges and fills narrow areas
+  project.js        Saves and checks project files and presets
+  viewer.js         3D preview (WebGL2)
+  main.js           User interface, history, connects everything
+fonts/              Grandstander and Figtree, with licenses
+vendor/             manifold-3d, with license
+tests/              Tests for Node.js, no packages needed
+docs/               User guide, list of all settings, pictures
+tools/              Scripts that write the list of settings and pack manifold-3d
+.github/            Templates for issues and pull requests, automatic tests
+README.md           What it is and how to use it
+CONTEXT.md          How it works inside, and why
+CONTRIBUTING.md     How to change it
+CHANGELOG.md        What changed in each version
+LICENSE.txt         GNU AGPL, version 3
+```
+
+## Run locally
+
+There is no build step. Download the folder and open `index.html` with a double click.
+
+You can also use any static web server from the project folder:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000.
+
+## Tests
+
+Node.js 20 or newer is enough:
+
+```bash
+node tests/core.test.cjs
+```
+
+GitHub runs the same tests for every change.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) describes how to work on ToonPane, and [CONTEXT.md](CONTEXT.md) explains how it works inside.
+
+## Privacy
+
+Pictures are processed in your browser and never uploaded. ToonPane has no accounts, no cookies and no analytics, and makes no requests to other sites. Only settings you changed are stored in your browser. The online version is hosted on GitHub Pages; GitHub logs the IP addresses of visitors for security, see [About GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection).
+
+## Dependencies
+
+All of them are part of the repository. The page makes no requests to other sites.
+
+| Component | Version | License | Used for |
+|---|---|---|---|
+| [manifold-3d](https://github.com/elalish/manifold) | 4.0.0 | Apache-2.0 | Contours and watertight 3D parts |
+| [Grandstander](https://fonts.google.com/specimen/Grandstander) | variable, Latin | OFL-1.1 | Headings |
+| [Figtree](https://fonts.google.com/specimen/Figtree) | variable, Latin | OFL-1.1 | Text |
+
+manifold-3d is repacked as a classic script by [tools/pack-manifold.cjs](tools/pack-manifold.cjs), its calculations are unchanged. The fonts are the unchanged files from Fontsource.
+
+### Methods
+
+The rest of the code was written for ToonPane. It uses these published methods:
+
+- Distance maps: Felzenszwalb and Huttenlocher, *Distance Transforms of Sampled Functions*, 2012
+- Thinning lines to their center: Zhang and Suen, 1984
+- Automatic threshold: Otsu, 1979
+- Fast minimum and maximum filter: van Herk, 1992
+- Contours: marching squares
+- Smoothing lines: the idea behind PAEK, Bodansky, Gribov and Pilouk, 2002
+
+## Pictures and copyright
+
+Use pictures you made yourself or have the rights to. The sample motifs were drawn for this project. Please do not add well-known film or comic characters to the repository, also not as test pictures.
+
+## License
+
+Copyright (c) 2026 Frell-MR and contributors
+
+ToonPane is free software under the GNU Affero General Public License, version 3 only (`AGPL-3.0-only`). The full text is in [LICENSE.txt](LICENSE.txt). In short, and without replacing that text:
+
+- You may use, change and share ToonPane, also commercially.
+- If you share it or a changed version, pass on the source code under the same license.
+- This also applies if you offer a changed version as a website: its users must be able to get the source code.
+
+It comes without any warranty. The components listed above keep their own licenses, which are stored next to them.

@@ -1,0 +1,271 @@
+# Settings
+
+Every setting, with the text of its tooltip. The app hides settings that have no effect at the moment.
+
+*This page is generated from `js/options.js`. Do not edit it by hand; run `node tools/settings-doc.cjs`.*
+
+## Lines
+
+### Line detection
+
+“Dark lines” uses the lines already drawn in your picture, also in colored pictures. “Color areas” draws a line wherever two colors meet, for clipart that has no outlines of its own.
+
+- **Default:** Dark lines
+- **Values:** Dark lines, Color areas
+
+### Sensitivity
+
+How much of the picture becomes a line. Raise it if faint lines are missing, lower it if areas fill up with black. It is chosen automatically for each picture until you move it.
+
+- **Default:** automatic
+- **Values:** 2 to 98%
+
+### Minimum line width
+
+Thinner lines are widened to this value, wider lines stay as they are. With a 0.4 mm nozzle, 0.8 mm gives two clean passes per line. Lines below 0.5 mm may not print.
+
+- **Default:** 0.8 mm
+- **Values:** 0.4 to 3 mm
+
+### Remove specks up to
+
+Deletes dots and closes holes smaller than this area. Useful for scans and photographed drawings. Lower it if small details such as freckles disappear.
+
+- **Default:** 0.5 mm²
+- **Values:** 0 to 10 mm²
+
+### Ignore dark fills and shadows
+
+For colored pictures: only drawn lines become relief, while dark color areas and painted shadows stay flat. It is set automatically when a picture has dark fills. Turn it off if black areas are missing.
+
+- **Default:** automatic
+- **Values:** on, off
+
+### Remove small separate parts
+
+Leaves out everything that stands apart from the main figure and is smaller than 5 % of it, such as a signature, a date or a watermark. Off keeps extras such as stars and bubbles.
+
+- **Default:** off
+- **Values:** on, off
+
+### Outline solid black areas
+
+Turns large black areas, such as dark hair, into an outline, so the area inside shows the base color or can be colored in. Off keeps them as solid raised areas.
+
+- **Default:** off
+- **Values:** on, off
+
+### Even out shadows
+
+Removes uneven lighting. Turn it on for a photographed drawing where a shadow or a gray corner shows up as black.
+
+- **Default:** off
+- **Values:** on, off
+
+### Light lines on dark
+
+For pictures with white lines on a dark background, such as chalk drawings. It is set automatically when the border of the picture is dark.
+
+- **Default:** automatic
+- **Values:** on, off
+
+## Cartoon outline
+
+### Outline around the figure
+
+Draws a bolder line around every main figure, as is common in cartoons. It grows outwards only, so the areas inside keep their size.
+
+- **Default:** on
+- **Values:** on, off
+
+### Extra outline width
+
+How much wider the outline is than the lines inside. It follows the motif size automatically (1 %, between 0.6 and 2 mm) until you move it.
+
+- **Default:** automatic
+- **Values:** 0.2 to 3 mm
+
+### Close gaps up to
+
+Bridges breaks in the outer line so that the outline runs all the way around. Raise it for sketchy drawings. 0 leaves every gap open.
+
+- **Default:** 1.5 mm
+- **Values:** 0 to 5 mm
+
+### Fill narrow gaps below
+
+Fills slits next to the outline that are too narrow to print or color cleanly. Eyes and highlights inside the figure stay open. 0 turns this off.
+
+- **Default:** 1.2 mm
+- **Values:** 0 to 3 mm
+
+### Keep small details thin
+
+Loose strokes such as antennae and small extras such as stars keep their line width, because a bold outline makes them look clumsy. Off outlines everything.
+
+- **Default:** on
+- **Values:** on, off
+
+### Small means below
+
+Parts smaller than this share of the whole figure count as small details and get no bold outline. Raise it if stars or bubbles look too heavy.
+
+- **Default:** 5%
+- **Values:** 1 to 30%
+
+## Simplify
+
+### Smooth lines
+
+Rounds off jags and wobbles in the lines that are shorter than about this length, for example in sketches or drawn fur. Lines keep their width. 3 to 5 mm calm a rough drawing; high values also round off small shapes and corners. Off keeps the lines as drawn.
+
+- **Default:** off
+- **Values:** off to 10 mm
+
+### Narrow means below
+
+Areas between the lines that are narrower than this count as narrow. A note tells you how many there are, and the “Simplify” view shows them. For coloring in, choose about the width of your pen tip. 0 turns this off.
+
+- **Default:** 3 mm
+- **Values:** 0 to 10 mm
+
+### All narrow areas
+
+“Merge” removes the line to a neighboring area, so that one larger area remains. “Fill” turns narrow areas into raised lines. “Keep” changes nothing. An area without a neighbor behind a thin line is filled instead of merged. In the “Simplify” view you can choose for each area.
+
+- **Default:** Keep
+- **Values:** Keep, Merge, Fill
+
+## Base
+
+### Shape
+
+The shape of the base below the relief. “Silhouette” follows the motif, “Rectangle” and “Circle” put it on a tile.
+
+- **Default:** Silhouette
+- **Values:** Silhouette, Rectangle, Circle
+
+### Motif size, longest side
+
+Length of the longer side of the motif, without outline and margin. For each picture, the smallest size that keeps fine details printable is chosen automatically: at least 100 mm, and no more than 200 mm including the margin. Move the slider to choose your own size.
+
+- **Default:** automatic
+- **Values:** 40 to 240 mm
+
+### Margin around the motif
+
+How far the base extends beyond the relief. Far left is “Flush”: the base ends exactly at the outline, also in tight corners. At 0 mm, corners are still filled as set in “Fill bays up to”.
+
+- **Default:** 2 mm
+- **Values:** Flush to 15 mm
+
+### Fill bays up to
+
+Rounds off notches in the edge of the base, for example between tail and body. Higher values give a smoother, sturdier shape. 0 follows every notch.
+
+- **Default:** 3 mm
+- **Values:** 0 to 20 mm
+
+### Connect loose parts
+
+Adds bridges to the base between separate parts, such as bubbles next to a fish, so that everything prints as one piece. Off leaves them as single pieces.
+
+- **Default:** on
+- **Values:** on, off
+
+### Bridge width
+
+Width of the bridges between separate parts. Wider bridges break less easily. Use at least 5 mm for a base of only a few layers.
+
+- **Default:** 4 mm
+- **Values:** 2 to 15 mm
+
+## Height in layers
+
+### Base
+
+Number of layers of the base. 1 layer gives a thin, flexible sheet that lets light through, 10 layers a sturdy plate.
+
+- **Default:** 7 layers
+- **Values:** 1 to 30 layers
+
+### Relief
+
+Number of layers of the raised lines. 3 to 5 layers are a good start, also to guide a pen when coloring in. All lines have the same height, so one filament change is enough.
+
+- **Default:** 4 layers
+- **Values:** 1 to 15 layers
+
+### Layer height
+
+Must match “Layer height” in your slicer. Otherwise the number of layers will differ and the filament change can land inside a layer.
+
+- **Default:** 0.2 mm
+- **Values:** 0.08, 0.12, 0.16, 0.2, 0.24, 0.28 mm
+
+### Initial layer height
+
+Must match “Initial layer height” in your slicer. It is the height of the first layer on the build plate.
+
+- **Default:** 0.2 mm
+- **Values:** 0.12, 0.16, 0.2, 0.24, 0.28 mm
+
+## Hanging
+
+### Hanging loop
+
+Adds a ring at the top of the base for a ribbon, a hook or a key ring.
+
+- **Default:** off
+- **Values:** on, off
+
+### Loop position
+
+“Balanced” puts the loop right above the center of mass of base and relief, so that the picture hangs straight. “Centered” puts it in the middle of the width; an uneven motif then hangs at an angle.
+
+- **Default:** Balanced
+- **Values:** Balanced, Centered
+
+### Hole diameter
+
+Inner diameter of the hanging loop. The ring around it is always 3 mm wide.
+
+- **Default:** 4 mm
+- **Values:** 2 to 10 mm
+
+### Magnet pocket on the back
+
+Adds a round recess in the back for gluing in a magnet. It sits in the middle or, if there is no room, at the widest place. The base needs at least 1 mm.
+
+- **Default:** off
+- **Values:** on, off
+
+### Magnet diameter
+
+Diameter of your magnet. The pocket is made 0.2 mm wider so that the magnet fits in.
+
+- **Default:** 10 mm
+- **Values:** 4 to 25 mm
+
+### Magnet thickness
+
+Thickness of your magnet. At least 0.6 mm of base stays above it, so thick magnets need more base layers.
+
+- **Default:** 1 mm
+- **Values:** 0.5 to 5 mm
+
+## Preview colors
+
+### Base, filament 1
+
+Color of the base in this preview only. For the print, assign a filament to the part “Base” in your slicer.
+
+- **Default:** #ffffff
+- **Values:** any color
+
+### Relief, filament 2
+
+Color of the relief in this preview only. For the print, assign a filament to the part “Relief” in your slicer.
+
+- **Default:** #1a1a1a
+- **Values:** any color

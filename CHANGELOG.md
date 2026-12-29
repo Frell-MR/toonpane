@@ -1,0 +1,72 @@
+# Changelog
+
+All versions so far are from December 2026.
+
+## 0.1.15
+- The 3D preview comes back when the browser has taken its graphics memory away, for example on a phone.
+- Undo with the keyboard works in the preset text field.
+- Code review: consistent formatting, unused code removed, a script that packs new versions of manifold-3d.
+
+## 0.1.14
+- **Presets**: copy your settings as a short text or save them as a file, and load them for similar pictures. Automatic settings stay automatic, and loading can be undone.
+
+## 0.1.13
+- Slanted and curved edges no longer show the pixel steps of the picture.
+
+## 0.1.12
+- **Smooth lines** rounds off jags and wobbles in the drawing while the lines keep their width.
+
+## 0.1.11
+- **Simplify**: draw a frame around several areas to change them together.
+- **Apply to remaining** changes only areas that are still red. **Apply to all** now also replaces choices made for single areas.
+- “Keep” on a green dot brings the area back and no longer reports it as narrow.
+
+## 0.1.10
+- New **Simplify** view: shows narrow areas in red. Merge them with a neighbor, fill them or keep them, one by one or all at once.
+- A busy sign appears when updating the preview takes longer than half a second, followed by a check mark.
+- The hanging loop sits above the center of mass, so that uneven motifs hang straight. “Loop position” can put it in the middle instead.
+- Notes link to the setting or view they mention.
+- **Save project** and **Open project**: picture, settings, cutouts and erased parts in one file.
+- A clear message when the browser falsifies picture data to prevent tracking, instead of a wrong model.
+- After an update, browsers always load the new files.
+
+## 0.1.9
+- New **Cut out** view for the source picture: a magic lasso that snaps to the figure, a freehand lasso, a wand, an eraser and "Remove background". It is optional; pictures still open directly as a 3D model.
+- **Cut out** and **Erase** can be zoomed, and a circle shows the brush size.
+- User guide with pictures and a list of all settings.
+
+## 0.1.8
+- ToonPane is now free software under the GNU Affero General Public License, version 3 (AGPL-3.0-only).
+
+## 0.1.7
+- Code split into one file per job, with documentation for users and contributors. Nothing changes in how the app works.
+- The version is shown below the settings.
+
+## 0.1.6
+- The motif size is chosen from the finest details, normally 100 mm and up to 200 mm overall.
+- New **Erase** view: remove parts with a tap, a brush or a lasso. The outline closes along the cut.
+
+## 0.1.5
+- **Dark lines** finds drawn lines in colored and shaded pictures.
+- Small separate parts, such as signatures, can be removed.
+- Every changed setting has its own reset button.
+- Undo and redo for up to 100 steps.
+
+## 0.1.4
+- Thinner defaults after the first test print: 7 layers for the base, 4 for the relief.
+
+## 0.1.3
+- New name: ToonPane (before: Coloring Relief Maker).
+
+## 0.1.2
+- Interface and code in English, a tooltip for every setting.
+- All rules of the cartoon outline can be adjusted.
+- The base can end flush with the outline.
+- Bridges connect separate parts.
+
+## 0.1.1
+- Cartoon outline around the figure.
+- A note about areas that are too small to color in.
+
+## 0.1
+- First prototype: picture to line relief, 3D preview and 3MF with two parts.

@@ -1,0 +1,7 @@
+# Checks the actions used by the automatic tests. Fonts and manifold-3d are updated by hand, see CONTRIBUTING.md.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

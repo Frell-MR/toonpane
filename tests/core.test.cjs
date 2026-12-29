@@ -1,0 +1,499 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Frell-MR and contributors
+// node tests/core.test.cjs - runs synthetic images through the whole pipeline
+const assert = require('node:assert'),
+  fs = require('node:fs'),
+  path = require('node:path'),
+  vm = require('node:vm');
+// Same files in the same order as the page, without those that need the page itself
+const root = path.join(__dirname, '..'),
+  page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const files = [...page.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]).filter(f => !/(viewer|main)\.js$/.test(f));
+for (const f of files) vm.runInThisContext(fs.readFileSync(path.join(root, f), 'utf8'), { filename: f });
+const image = (w, h, f) => {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const v = f(x, y) ? 0 : 255;
+      data.set([v, v, v, 255], 4 * (y * w + x));
+    }
+  return { data, width: w, height: h };
+};
+const items = OPTIONS.flatMap(g => g.items),
+  defaults = Object.fromEntries(items.map(i => [i.id, i.value]));
+const O = { ...defaults, sensitivity: null, outline: false, baseHeight: 2, reliefHeight: 1, loop: 0, magnet: 0 },
+  OUT = { ...O, outline: true };
+const watertight = ({ v, t }) => {
+  const e = new Set();
+  for (let i = 0; i < t.length; i += 3)
+    for (let j = 0; j < 3; j++) {
+      const k = t[i + j] + '_' + t[i + ((j + 1) % 3)];
+      assert(!e.has(k), 'duplicate edge');
+      e.add(k);
+    }
+  for (const k of e) assert(e.has(k.split('_').reverse().join('_')), 'open edge');
+};
+const ring = (cx, cy, r) => (x, y) => Math.abs(Math.hypot(x - cx, y - cy) - r) < 5;
+// Stroke widths along a horizontal cut
+const strokes = (rings, y) => {
+  const xs = [];
+  for (const g of rings)
+    for (let i = 0, j = g.length - 1; i < g.length; j = i++)
+      if (g[i][1] > y !== g[j][1] > y) xs.push(g[j][0] + ((y - g[j][1]) / (g[i][1] - g[j][1])) * (g[i][0] - g[j][0]));
+  xs.sort((a, b) => a - b);
+  return xs.filter((_, i) => i % 2).map((x, i) => +(x - xs[2 * i]).toFixed(2));
+};
+
+(async () => {
+  for (const i of items) assert(i.tip && i.tip.length > 50 && i.label, `option ${i.id} needs a tooltip`);
+  assert.match(APP_VERSION, /^\d+\.\d+\.\d+$/);
+  assert(
+    fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').includes(`## ${APP_VERSION}\n`),
+    'changelog entry missing',
+  );
+  assert.equal(
+    fs.readFileSync(path.join(root, 'docs/settings.md'), 'utf8'),
+    require('../tools/settings-doc.cjs').settingsDoc(),
+    'run node tools/settings-doc.cjs',
+  );
+  // Links between the documents
+  for (const f of ['README.md', 'CONTEXT.md', 'CONTRIBUTING.md', 'docs/guide.md', 'docs/settings.md'])
+    for (const [, l] of fs.readFileSync(path.join(root, f), 'utf8').matchAll(/\]\((?!https?:|#)([^)#]+)/g))
+      assert(fs.existsSync(path.join(root, path.dirname(f), l)), `${f}: broken link ${l}`);
+  const marks = [...page.matchAll(/(?:src|href)="(?:js|vendor|style)[^"]*"/g)].map(m => m[0]);
+  assert(
+    marks.length > 14 && marks.every(m => m.endsWith(`?v=${APP_VERSION}"`)),
+    '?v= in index.html must match js/version.js',
+  );
+
+  // Project file: comes back unchanged, damaged or foreign files are refused
+  const mask = Uint8Array.from({ length: 5000 }, (_, i) => (i % 7 < 3 ? 1 : 0)),
+    state = {
+      title: 'Ünï',
+      type: 'image/png',
+      bytes: Uint8Array.from({ length: 20000 }, (_, i) => i * 7),
+      values: { ...defaults, size: 140, color1: '#ff0000' },
+      auto: { sensitivity: true, outlineExtra: false, size: false },
+      fits: { mode: 'colors', invert: false, ignoreFills: true },
+      cuts: [
+        { type: 'magic', color: [255, 255, 255], w: 100, h: 50, runs: Core.pack(mask) },
+        {
+          type: 'back',
+          width: 4,
+          points: [
+            [1, 2],
+            [3, 4.5],
+          ],
+        },
+      ],
+      edits: [
+        { type: 'part', color: [255, 255, 255], w: 100, h: 50, runs: Core.pack(mask) },
+        {
+          type: 'lasso',
+          width: 3,
+          points: [
+            [0, 0],
+            [5, 0],
+            [5, 5],
+          ],
+        },
+      ],
+      simple: [{ type: 'merge', x: 3.5, y: 7 }],
+    };
+  const text = Core.writeProject(state);
+  assert.deepEqual(Core.readProject(text), state);
+  assert.deepEqual(Core.unpack(Core.pack(mask)), mask);
+  const spoil = f => {
+    const p = JSON.parse(text);
+    f(p);
+    return () => Core.readProject(JSON.stringify(p));
+  };
+  assert.throws(() => Core.readProject('{'), /damaged/);
+  assert.throws(() => Core.readProject('{}'), /not a ToonPane/);
+  assert.throws(
+    spoil(p => {
+      p.version = 2;
+    }),
+    /newer/,
+  );
+  for (const f of [
+    p => {
+      p.cuts[0].runs[0] = 1e9;
+    },
+    p => {
+      p.cuts[1].points = [['x', 1]];
+    },
+    p => {
+      p.edits[0].type = 'magic';
+    },
+    p => {
+      p.picture.type = 'text/html';
+    },
+    p => {
+      p.picture.data = '%';
+    },
+    p => {
+      p.cuts[0].color = [1, 2];
+    },
+    p => {
+      p.simple[0].x = 'a';
+    },
+  ])
+    assert.throws(spoil(f), /damaged/);
+  assert.equal(
+    spoil(p => {
+      p.values.size = 1e6;
+      p.values.mode = 'x';
+    })().values.size,
+    100,
+    'bad values become defaults',
+  );
+
+  // Preset: only settings chosen by hand, also after a notes app changed the quotes, and from a project file
+  const preset = Core.writePreset(state),
+    wanted = { ...state.values };
+  for (const k of ['sensitivity', 'invert']) delete wanted[k];
+  if (state.values.ignoreFills === state.fits.ignoreFills) delete wanted.ignoreFills;
+  assert(Core.isPreset(preset) && !Core.isPreset(text) && preset.length < 1500);
+  for (const t of [preset, `My preset:\n${preset.replace(/"([^"]*)"/g, '“$1”')}\n`, text])
+    assert.deepEqual(Core.readPreset(t), { settings: wanted, skipped: 0 });
+  assert.deepEqual(
+    Core.readPreset('{"format":"toonpane-preset","version":1,"settings":{"size":1e6,"future":1,"margin":3}}'),
+    { settings: { margin: 3 }, skipped: 2 },
+  );
+  assert.throws(() => Core.readPreset(preset.slice(0, -9)), /not a complete/);
+  assert.throws(() => Core.readPreset('{"a":1}'), /not a ToonPane/);
+  assert.throws(() => Core.readPreset('{"format":"toonpane-preset","version":2}'), /newer/);
+  assert.throws(() => Core.readPreset('{"format":"toonpane-preset","version":1}'), /damaged/);
+  const W = await loadManifold(),
+    build = (img, o) => {
+      const t = Core.traceLines(img, o),
+        m = Core.buildParts(W, t.rings, o);
+      m.parts.forEach(watertight);
+      return { ...m, t };
+    };
+
+  // Minimum line width
+  const width = px => {
+    const r = Core.traceLines(
+      image(900, 200, (x, y) => y >= 100 && y < 100 + px),
+      O,
+    ).rings;
+    assert.equal(r.length, 1);
+    const ys = r[0].filter(p => Math.abs(p[0]) < 40).map(p => p[1]);
+    return Math.max(...ys) - Math.min(...ys);
+  };
+  assert(Math.abs(width(2) - 0.8) < 0.08);
+  assert(Math.abs(width(20) - 2.22) < 0.08);
+  const square = Core.traceLines(
+    image(900, 900, (x, y) => x > 300 && x < 600 && y > 300 && y < 600),
+    O,
+  ).rings[0];
+  assert(Math.max(...square.map(p => Math.abs(p[0]))) < 16.8, 'corners must not bulge');
+
+  // Slanted edges have no pixel steps
+  const slant = Core.traceLines(
+    image(900, 900, (x, y) => x > 50 && x < 850 && Math.abs(y - 450 - (x - 450) * 0.12) < 8),
+    O,
+  )
+    .rings[0].filter(p => Math.abs(p[0]) < 30)
+    .map(p => p[1] + p[0] * 0.12)
+    .filter(v => v > 0);
+  assert(Math.max(...slant) - Math.min(...slant) < 0.02, 'steps on a slanted edge');
+
+  // Base shapes, loop, magnet, bridges
+  const two = image(
+    900,
+    900,
+    (x, y) => ring(200, 200, 150)(x, y) || ring(680, 680, 180)(x, y) || (x === 800 && y === 60),
+  );
+  for (const shape of ['silhouette', 'rectangle', 'circle'])
+    for (const extra of [{}, { loop: 5, magnet: 10 }, { margin: 'flush' }]) {
+      const m = build(two, { ...O, shape, ...extra });
+      assert.equal(m.t.rings.length, 4, 'speck must be gone');
+      assert.deepEqual(
+        m.parts.map(p => p.filament),
+        [1, 2],
+      );
+      fs.writeFileSync(
+        path.join(process.env.OUT || require('node:os').tmpdir(), `${shape}-${Object.keys(extra)[0] || 'plain'}.3mf`),
+        Buffer.from(await (await Core.make3mf(m, 'Test & <rings>')).arrayBuffer()),
+      );
+    }
+  assert(build(two, O).notes[0].includes('Bridges'));
+  assert(build(two, { ...O, connect: false }).notes[0].includes('2 loose pieces'));
+
+  // Hanging loop: center of mass of the finished meshes right below the hole
+  const heavy = image(
+      900,
+      900,
+      (x, y) =>
+        ring(250, 600, 200)(x, y) ||
+        (x > 440 && x < 850 && y > 590 && y < 610) ||
+        (x > 150 && x < 350 && y > 550 && y < 650),
+    ),
+    massX = m => {
+      let v = 0,
+        s = 0;
+      for (const p of m.parts)
+        for (let i = 0; i < p.t.length; i += 3) {
+          const [a, b, c] = [0, 1, 2].map(k => p.v.subarray(3 * p.t[i + k], 3 * p.t[i + k] + 3)),
+            d =
+              (a[0] * (b[1] * c[2] - b[2] * c[1]) +
+                a[1] * (b[2] * c[0] - b[0] * c[2]) +
+                a[2] * (b[0] * c[1] - b[1] * c[0])) /
+              6;
+          v += d;
+          s += (d * (a[0] + b[0] + c[0])) / 4;
+        }
+      return s / v;
+    };
+  for (const more of [{}, { shape: 'rectangle' }, { margin: 'flush', loop: 8 }]) {
+    const m = build(heavy, { ...O, loop: 4, ...more });
+    assert(Math.abs(massX(m) - m.hang[0]) < 0.05, `hangs straight ${massX(m)} ${m.hang[0]}`);
+  }
+  const skew = build(heavy, { ...O, loop: 4, loopPlace: 'center' });
+  assert(Math.abs(massX(skew) - skew.hang[0]) > 5, 'centered loop is not balanced here');
+
+  // Flush: the base covers exactly the filled motif, also in the notch between two touching circles
+  const eight = image(900, 900, (x, y) => ring(300, 450, 200)(x, y) || ring(640, 450, 150)(x, y));
+  const flush = build(eight, { ...OUT, margin: 'flush' }),
+    zero = build(eight, { ...OUT, margin: 0 });
+  const solid = W.CrossSection.nonZero(
+    flush.t.rings.filter(r => {
+      let s = 0;
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]);
+      return s > 0;
+    }),
+  ).area();
+  console.log(
+    'base area mm²: motif',
+    solid.toFixed(1),
+    'flush',
+    flush.area.toFixed(1),
+    'margin 0',
+    zero.area.toFixed(1),
+  );
+  assert(Math.abs(flush.area - solid) < 2, 'only the 0.02 mm tolerance of simplify');
+  assert(zero.area > solid + 3);
+
+  // Outline: ring with a loose stroke and a small extra, 1 mm = 9 px
+  const fig = gap =>
+    image(
+      900,
+      900,
+      (x, y) =>
+        (ring(450, 550, 300)(x, y) && !(x > 740 && Math.abs(y - 550) < gap / 2)) ||
+        (Math.abs(x - 450) < 5 && y > 60 && y < 250) ||
+        ring(100, 100, 40)(x, y),
+    );
+  const mm = y => (450 - y) / 9,
+    cut = (o, y, gap = 0) => strokes(Core.traceLines(fig(gap), o).rings, mm(y));
+  cut(OUT, 550).forEach((b, i) => assert(Math.abs(b - cut(O, 550)[i] - 1) < 0.15, 'outline is 1 mm wider'));
+  cut(OUT, 100).forEach((b, i) => assert(Math.abs(b - cut(O, 100)[i]) < 0.1, 'stroke and extra stay thin'));
+  cut({ ...OUT, keepThin: false }, 100).forEach((b, i) => assert(b > cut(O, 100)[i] + 0.8, 'everything is outlined'));
+  assert.equal(cut(OUT, 550, 12).length, 2, '1.3 mm gap bridged');
+  assert.equal(cut({ ...OUT, closeGaps: 0 }, 550, 12).length, 1, 'gap stays open');
+  assert(
+    build(fig(40), OUT).t.notes.some(t => t.includes('gap')),
+    'large gap reported',
+  );
+  assert.equal(cut({ ...OUT, closeGaps: 5 }, 550, 40).length, 2, 'large gap bridged on request');
+
+  // Colored picture: gray figure with a darker painted shadow, a black pupil and thin outlines
+  const paint = f => {
+    const m = image(900, 900, () => false);
+    for (let y = 0; y < 900; y++)
+      for (let x = 0; x < 900; x++) {
+        const v = f(x, y);
+        m.data.set([v, v, v, 255], 4 * (y * 900 + x));
+      }
+    return m;
+  };
+  const toon = paint((x, y) => {
+    const d = Math.hypot(x - 450, y - 450),
+      e = Math.hypot(x - 520, y - 350);
+    return Math.abs(d - 400) < 2.5 || Math.abs(e - 60) < 2 || e < 25
+      ? 30
+      : d > 400
+        ? 255
+        : e < 60
+          ? 250
+          : x < 330
+            ? 68
+            : 111;
+  });
+  assert(Core.looksColored(toon, false));
+  assert(!Core.looksColored(two, false));
+  assert(!Core.looksColored(fig(0), false));
+  const row = (o, y) => strokes(Core.traceLines(toon, { ...O, ...o }).rings, mm(y));
+  assert(row({}, 700)[0] > 50, 'a plain threshold fills the figure');
+  assert.equal(row({ ignoreFills: true }, 700).length, 2, 'only the outline, no line along the shadow');
+  assert.equal(row({ ignoreFills: true }, 350).length, 5, 'outline, eye and solid pupil');
+  // Signature: outside goes, details inside stay
+  const signed = image(
+    900,
+    900,
+    (x, y) => ring(450, 400, 300)(x, y) || ring(450, 400, 30)(x, y) || ring(820, 850, 20)(x, y),
+  );
+  assert.equal(Core.traceLines(signed, O).rings.length, 6);
+  assert.equal(Core.traceLines(signed, { ...O, mainOnly: true }).rings.length, 4);
+
+  // Erasing: a cut through the outline is closed, a loose part disappears, details inside go without a trace
+  const erase = (img, f) =>
+    Object.assign(img, { erase: Uint8Array.from({ length: 810000 }, (_, i) => (f(i % 900, (i / 900) | 0) ? 1 : 0)) });
+  const blank = () =>
+    image(900, 900, (x, y) => ring(450, 400, 300)(x, y) || ring(450, 400, 30)(x, y) || ring(820, 850, 20)(x, y));
+  const cutOff = Core.traceLines(
+    erase(blank(), x => x > 600),
+    O,
+  );
+  assert.equal(cutOff.rings.length, 4, 'closed again, signature gone');
+  const xs = cutOff.rings.flat().map(p => p[0]);
+  assert(Math.abs(Math.max(...xs) - 150 / 9) < 0.8, 'new line follows the cut');
+  assert.equal(
+    Core.traceLines(
+      erase(blank(), (x, y) => Math.hypot(x - 450, y - 400) < 60),
+      O,
+    ).rings.length,
+    4,
+    'no line around the erased detail',
+  );
+  const flat = Core.findLines(blank(), O),
+    count = (x, y) => Core.partAt(flat, 900, 900, x, y);
+  assert(count(820, 850).part[850 * 900 + 840]);
+  assert(!count(820, 850).part[400 * 900 + 480]);
+  assert(count(450, 372).part[400 * 900 + 480]);
+  assert.equal(count(150, 400).reason, 'outline');
+  assert.equal(count(600, 400).reason, 'nothing');
+  assert(Core.sizeForDetails(blank(), O) <= 100);
+  assert(
+    Core.sizeForDetails(
+      image(900, 900, (x, y) => ring(450, 450, 400)(x, y) || (Math.hypot(x - 450, y - 450) < 400 && x % 14 < 4)),
+      O,
+    ) > 110,
+  );
+
+  // Smooth lines: a zigzag becomes straight and keeps its width, a circle keeps its size, a crossing and a dot stay
+  const spread = (img, o) => {
+    const g = Core.traceLines(img, { ...O, ...o }).rings,
+      ys = g[0].filter(p => Math.abs(p[0]) < 30).map(p => p[1]);
+    return Math.max(...ys) - Math.min(...ys);
+  };
+  const zigzag = image(900, 300, (x, y) => Math.abs(y - 150 - Math.abs((x % 24) - 12) * 1.5 + 9) < 7);
+  assert(spread(zigzag, {}) > 3);
+  assert(spread(zigzag, { smooth: 5 }) < 2.1, `flat ${spread(zigzag, { smooth: 5 })}`);
+  assert(spread(zigzag, { smooth: 5 }) > 0.7);
+  const bar = image(900, 300, (x, y) => y >= 140 && y < 160);
+  assert(Math.abs(spread(bar, { smooth: 5 }) - spread(bar, {})) < 0.15, 'lines keep their width');
+  const wheel = Core.traceLines(
+    image(
+      900,
+      900,
+      (x, y) =>
+        ring(450, 450, 400)(x, y) ||
+        (Math.abs(x - 450) < 5 && Math.abs(y - 450) < 400) ||
+        (Math.abs(y - 450) < 5 && Math.abs(x - 450) < 400) ||
+        Math.hypot(x - 300, y - 300) < 14,
+    ),
+    { ...O, smooth: 6 },
+  ).rings;
+  assert.equal(wheel.length, 6, 'outer edge, four areas, dot');
+  assert(Math.abs(Math.max(...wheel.flat().map(p => p[0])) - 405 / 9) < 0.3, 'no shrinking');
+
+  // Narrow areas, 1 mm = 9 px: box with a 2 mm strip on the left, and a ring with a 1.6 mm hole and thick walls
+  const strip = () =>
+    image(900, 900, (x, y) => {
+      const q = x >= 50 && x < 650 && y >= 100 && y < 800,
+        e = Math.hypot(x - 780, y - 200);
+      return (q && (x < 58 || x >= 642 || y < 108 || y >= 792 || (x >= 76 && x < 84))) || (e > 7 && e < 60);
+    });
+  const lean = (more, points) => Core.traceLines(strip(), { ...O, ...more }, points).relief;
+  assert.equal(lean({}).narrow.length, 2);
+  assert.equal(lean({ warnArea: 0 }).narrow.length, 0);
+  assert.equal(lean({ warnArea: 1.7 }).narrow.length, 1);
+  const merged = lean({ simplify: 'merge' }),
+    at = (r, x, y) => r.m[(y + r.pad) * r.w + x + r.pad];
+  assert.deepEqual(
+    merged.done.map(d => d.type).sort(),
+    ['fill', 'merge'],
+    'the hole has no neighbor behind a thin line',
+  );
+  assert.equal(merged.narrow.length, 0);
+  assert.equal(at(merged, 80, 400), 0);
+  for (const [x, y] of [
+    [53, 400],
+    [300, 103],
+    [80, 103],
+    [780, 200],
+  ])
+    assert.equal(at(merged, x, y), 1, `outline and hole at ${x},${y}`);
+  const spot = (type, x, y) => ({ type, x: x / 900, y: y / 900 });
+  const single = lean({}, [spot('fill', 67, 400)]);
+  assert.equal(at(single, 67, 400), 1);
+  assert.equal(at(single, 80, 400), 1);
+  assert.equal(single.narrow.length, 1);
+  const keep = lean({ simplify: 'fill' }, [spot('keep', 67, 400)]);
+  assert.equal(at(keep, 67, 400), 0);
+  assert.equal(at(keep, 780, 200), 1);
+  assert.equal(keep.narrow.length, 0, 'kept areas are not reported');
+
+  // Cutting out: green shaded background, orange figure with a dark outline, red ball next to it
+  const scene = { width: 300, height: 200, data: new Uint8ClampedArray(240000) },
+    kind = (x, y) => (Math.hypot(x - 100, y - 100) < 50 ? 1 : Math.hypot(x - 240, y - 60) < 20 ? 2 : 0);
+  for (let y = 0; y < 200; y++)
+    for (let x = 0; x < 300; x++)
+      scene.data.set(
+        [
+          [90 + y / 5, 180, 110, 255],
+          Math.hypot(x - 100, y - 100) > 46 ? [20, 20, 20, 255] : [235, 150, 60, 255],
+          [200, 50, 60, 255],
+        ][kind(x, y)],
+        4 * (y * 300 + x),
+      );
+  const chosen = m =>
+    [0, 1, 2].map(k => {
+      let all = 0,
+        hit = 0;
+      for (let i = 0; i < 60000; i++)
+        if (kind(i % 300, (i / 300) | 0) === k) {
+          all++;
+          hit += m[i];
+        }
+      return +(hit / all).toFixed(2);
+    });
+  const loop = (cx, cy, r) =>
+    Uint8Array.from({ length: 60000 }, (_, i) => (Math.hypot((i % 300) - cx, ((i / 300) | 0) - cy) < r ? 1 : 0));
+  assert.deepEqual(
+    chosen(Core.shrinkWrap(scene, new Uint8Array(60000).fill(1), 30, 0.95).inside),
+    [0, 1, 1],
+    'only the background goes',
+  );
+  assert.deepEqual(
+    chosen(Core.shrinkWrap(scene, loop(100, 100, 80), 30, 0.95).inside),
+    [0, 1, 0],
+    'loop snaps to the figure',
+  );
+  assert.deepEqual(chosen(Core.wand(scene, 5 * 300 + 5, 60)), [1, 0, 0], 'wand takes the background');
+  assert(!Core.plainBorder({ ...scene, data: scene.data.map((v, i) => (i % 4 < 3 && i < 60000 ? 255 - v : v)) }));
+  assert(Core.plainBorder(two));
+
+  // Thin model: 1 layer base, 4 layers relief
+  assert(Math.abs(build(two, { ...O, baseHeight: 0.2, reliefHeight: 0.8 }).size[2] - 1) < 1e-6);
+  assert.deepEqual(build(image(1000, 1000, ring(500, 500, 480)), { ...O, size: 240 }).notes, []);
+  assert.equal(
+    Core.buildParts(
+      W,
+      Core.traceLines(
+        image(300, 300, () => false),
+        { ...O, sensitivity: 50 },
+      ).rings,
+      O,
+    ),
+    null,
+  );
+  console.log('ok');
+})().catch(e => {
+  console.error(String(e.stack || e).slice(0, 1500));
+  process.exit(1);
+});

@@ -1,0 +1,104 @@
+# How ToonPane works
+
+Background for everyone who changes the code: terms, decisions and traps. How to use the app is in [README.md](README.md).
+
+## The path from picture to print
+
+```
+picture -> line mask -> cleaned mask -> outline -> contours in mm -> 3D parts -> 3MF
+           detect.js    trace.js        outline.js trace.js          model.js    export3mf.js
+```
+
+1. `findMotif` finds the motif on a small preview of the picture, so empty borders do not count towards the size.
+2. `traceLines` runs on the cropped picture. It detects the lines, applies erased areas, removes specks, widens thin lines, adds the outline and returns closed contours.
+3. `buildParts` builds the base and the relief as watertight meshes.
+4. `make3mf` writes the file.
+
+Everything before `main.js` works without the page (no DOM). That is why the tests can run it in Node.js. Keep it that way.
+
+## Terms
+
+| Term | Meaning |
+|---|---|
+| Line mask | One byte per pixel, 1 = becomes relief |
+| `ppm` | Pixels per millimeter at the chosen motif size, **not** pixels per meter |
+| Ring | Closed contour in mm, origin in the center, y pointing up |
+| Figure | The drawing with all enclosed areas filled |
+| Main figure | Large parts that get the bold outline |
+| Extra | Small separate part, such as a star, that stays thin |
+| Flush | The base ends exactly at the outline |
+| Part | One mesh with its own name and filament number |
+
+Motif size is the longer side of the drawing **without** outline, margin and hanging loop. The dimensions shown in the app are those of the finished print.
+
+## Cutting out and erasing
+
+There are two separate steps, because they work on different things.
+
+**Cut out** changes the picture before any lines are detected. Removed pixels are painted white, or with the background color when a single part is removed. Settings that depend on the picture (`fits`) are chosen again after each cut, unless the user changed them. The magic lasso (`shrinkWrap`) learns the background from the colors along the loop and removes it from there inwards. It therefore works best on backgrounds with few colors. If nothing stands out, it uses the loop as it was drawn.
+
+**Erase** (`cut` in `erase.js`) removes lines from the line mask. Where that opens a figure, a new line closes it along the cut.
+
+Both keep a list of steps (`cuts`, `edits`) in picture coordinates. The lists are replaced, never changed, so the undo history can hold the old ones.
+
+## Line detection
+
+**Dark lines.** For plain line art, a threshold is enough; Otsu's method chooses it. In colored pictures it would also turn dark fur or painted shadows black. `inkLines` therefore asks a different question: is this place darker than what lies on *both* of its sides? A line is, the edge of a shadow is not. `looksColored` decides when this mode is switched on ("Ignore dark fills and shadows").
+
+**Color areas.** Marks places where two colors meet. Shadow edges become lines as well, so "Dark lines" is the better choice as soon as a picture has drawn outlines.
+
+## Cartoon outline
+
+The rules follow the usual look of cartoons:
+
+- The outline is closed and bolder than the lines inside.
+- It grows outwards only. Growing inwards would shrink the areas to color in.
+- The extra width is 1 % of the motif size, between 0.6 and 2 mm, until the user moves the slider.
+- Loose strokes, such as antennae, and extras below 5 % of the figure are not widened.
+- Slits below 1.2 mm are filled only where the outline touches them. Eyes and highlights stay open.
+
+## Automatic values
+
+Sensitivity, outline width and motif size follow the picture until the user moves the control. The object `auto` in `main.js` keeps track of that. Other values, such as "Light lines on dark", are set once for each picture and kept in `fits`; they count as the default for that picture, so the reset button returns to them.
+
+Settings that belong to a picture are listed in `PER_PICTURE` and are not stored. For all others only **changed** values are stored in the browser. This way new defaults reach everyone who has not changed them. If the meaning of a stored value changes, use a new storage key and convert the old values.
+
+## Size and print limits
+
+`sizeForDetails` looks for the smallest size at which the areas between the lines stay open after thin lines have been widened. The app uses at least 100 mm for the motif and at most 200 mm for the whole print, so that it fits common print beds. The base starts with 7 layers and the relief with 4; these values come from the first test print, where 2 mm and 1 mm were thicker than needed.
+
+## 3MF: the traps
+
+- The file holds **one object with one part per filament**. The filament number of each part is stored as `extruder` in `Metadata/model_settings.config`, which is where Bambu Studio reads it.
+- **Do not add color resources** (`basematerials`). Bambu Studio then drops the assignment above and opens its color dialog.
+- PrusaSlicer 2.7 does not keep the parts together (see Known limits in the README).
+- Part names and numbers follow the list `parts` from `buildParts`. Preview and export work with any number of parts. Colored areas for version 0.2 belong there.
+- The mesh of every part must be watertight. The tests check that each edge has exactly one partner.
+
+## Smoothing lines
+
+`smooth.js` thins the lines to their center (Zhang-Suen), drops short side branches, joins the two straightest branches at each junction, smooths every path and draws it again with its own width. The smoothing is a local quadratic regression along the line, the idea behind PAEK (Bodansky et al. 2002) in cartography; a plain average would shrink curves. Smoothing the edges instead, as Potrace does, hardly changes jags that are wider than the line, and blurring the picture breaks thin lines. Solid areas get a smooth edge.
+
+It runs before the minimum width and the outline, so the outline follows the smooth line.
+
+## Narrow areas
+
+`simplify.js` works on the finished line mask, after minimum width and outline, because only there it is clear how much room is left. Choices for single areas are points in picture coordinates, not masks, so they survive changes of size and line width. `merge` removes line pixels by the sum of the distances to both areas; the outside is never a neighbor, so the outline stays closed.
+
+## Busy sign
+
+The calculation runs on the page's own thread. `compute` only asks for it; `finish` runs it once the browser had a chance to paint, so several requests become one calculation. The sign uses only opacity and transform animations, because those keep running while the page is blocked.
+
+## Project files
+
+`project.js` writes and reads them as JSON with a format name and a version number. `readProject` checks every value, because files can come from other people. Raise `VERSION` when old files would be read wrongly, and keep reading the older versions. Masks are stored as run lengths and belong to a picture size of at most 1000 pixels; points are in picture coordinates.
+
+Presets hold only settings. Settings that follow the picture are left out, and `usePreset` in `main.js` resets everything missing to automatic or default. `readPreset` is more forgiving than `readProject`, because the text may have been through a notes app or a chat: it accepts curly quotes and text around the preset, and skips settings it does not know.
+
+## Memory in manifold-3d
+
+manifold-3d runs as WebAssembly, and JavaScript does not free its objects. In `buildParts`, every new object goes through `M(...)`, which collects it for deletion at the end. An object that skips `M` leaks memory with every movement of a slider.
+
+## Why there are no modules and no CDN
+
+Browsers block ES modules on pages that are opened with a double click (`file://`). ToonPane should work that way, so the files are classic scripts and share a few global names. `index.html` loads them in order, and each file in `js/` takes the functions it needs from `Core` in its first lines, so it has to come after the files that provide them. The names: `Core`, `Viewer`, `OPTIONS`, `SAMPLES`, `loadManifold`. All libraries and fonts are included, so the app works offline and no other site learns about its visitors.

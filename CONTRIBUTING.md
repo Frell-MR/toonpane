@@ -1,0 +1,66 @@
+# Contributing to ToonPane
+
+Ideas, bug reports and pull requests are welcome. For larger changes, please open an issue first, so that nobody works in vain.
+
+## Reporting a problem
+
+Please include the browser, the changed settings and what you expected. A picture helps most, but attach it only if you have the rights to it.
+
+## Ground rules
+
+- **Language:** code, comments, interface and documentation are in English.
+- **Privacy:** pictures stay on the device. No uploads, no analytics, no requests to other sites.
+- **No build step:** `index.html` must keep working with a double click. Do not use ES modules or a CDN; [CONTEXT.md](CONTEXT.md) explains why.
+- **Pictures:** only motifs you drew yourself or that are freely licensed. No well-known characters.
+
+## License of contributions
+
+ToonPane is licensed under `AGPL-3.0-only`. By contributing, you agree that your contribution is published under the same license.
+
+- Start every new source file with the two license lines used in the other files.
+- Take over code from other projects only if their license allows it under AGPL-3.0, and keep their copyright notice.
+- `vendor/` and `fonts/` keep their own licenses. Do not add our license lines there.
+
+## Changing the code
+
+1. Read [CONTEXT.md](CONTEXT.md). It lists the traps, above all for the 3MF file.
+2. Put the change where it belongs: one file, one job. The list is in the README. Calculations stay free of page access.
+3. Run `node tests/core.test.cjs`. It takes about 20 seconds.
+4. Open the page and check a sample motif and a picture of your own in the 3D preview.
+5. If the 3MF changes, open it in Bambu Studio and check that both parts are listed with their filament.
+6. Add a line to [CHANGELOG.md](CHANGELOG.md). If a decision or a trap changes, update CONTEXT.md in the same step.
+
+### Adding a setting
+
+Add one entry to `js/options.js`. The control, the tooltip, the reset button and undo are created from it. Then run `node tools/settings-doc.cjs`, which updates `docs/settings.md`; the tests fail if it is out of date.
+
+- Every setting needs a tooltip that says what it does and when to change it. The tests check that a tooltip exists and is longer than 50 characters.
+- Use `when` to hide a setting while it has no effect.
+- Choose the default so that a first print works without changes.
+- If the value belongs to a single picture, add it to `PER_PICTURE` in `js/main.js`.
+
+### Formatting
+
+The code is formatted with [Prettier](https://prettier.io), using the settings in `.prettierrc.json`. `npx prettier@3 --write .` formats everything; nothing has to be installed in the project.
+
+### Tests
+
+Tests draw small pictures in code instead of loading files. A fixed bug gets a test that fails without the fix.
+
+## Updating the included libraries
+
+Nothing updates by itself, and nothing has to: the included versions keep working. Look at them before a release, or a few times a year.
+
+- **manifold-3d:** `npm view manifold-3d version` shows the newest one. `npm pack manifold-3d && tar xzf manifold-3d-*.tgz && node tools/pack-manifold.cjs package` packs it. Then change the version in the README, run the tests and compare a print file with the old version.
+- **Fonts:** replace them only if a glyph is missing or broken. They come from `@fontsource-variable/figtree` and `@fontsource-variable/grandstander`.
+- **GitHub Actions:** Dependabot opens a pull request.
+- **Bambu Studio:** after a larger update, check that a 3MF still opens as two parts, each with its filament. The file relies on how Bambu Studio reads `Metadata/model_settings.config`.
+
+## Releasing a version
+
+1. Set the number in `js/version.js` and in every `?v=` in `index.html`. The `?v=` makes browsers load the new files; the tests check that both match.
+2. Complete the entry in CHANGELOG.md (the tests check that the version has one), written for users: what is better now, not which function changed.
+3. Run the tests and do a test print if lines, heights or the 3MF changed.
+4. Tag the version, for example `v0.1.15`. GitHub Pages shows the state of the main branch.
+
+Bug fixes and small additions raise the last number, new abilities the middle one.
