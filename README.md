@@ -4,7 +4,7 @@ Turn line art and clipart into 3D-printable cartoon reliefs: a flat base with ra
 
 ![ToonPane turning a drawing of a boy playing soccer into a relief](docs/app.png)
 
-**Live:** https://frell-mr.github.io/toonpane/ (planned, not online yet)
+**Live:** https://frell-mr.github.io/toonpane/
 
 Everything runs in your browser. There is no installation and no server, and your pictures never leave your device.
 
@@ -87,6 +87,8 @@ The same file opens as one object with one part per extruder. Choose a printer p
 ```
 index.html          Page markup, loads the scripts in order
 style.css           Styles, light and dark theme
+imprint.html        Imprint and privacy page of the online version
+icon.svg            Icon in the browser tab
 js/
   version.js        Version number
   options.js        Every setting: control, range, default, tooltip
@@ -110,7 +112,7 @@ fonts/              Grandstander and Figtree, with licenses
 vendor/             manifold-3d, with license
 tests/              Tests for Node.js, no packages needed
 docs/               User guide, list of all settings, pictures
-tools/              Scripts that write the list of settings and pack manifold-3d
+tools/              Scripts that write the list of settings, pack manifold-3d and put the website together
 .github/            Templates for issues and pull requests, automatic tests
 README.md           What it is and how to use it
 CONTEXT.md          How it works inside, and why

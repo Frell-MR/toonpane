@@ -61,6 +61,20 @@ Nothing updates by itself, and nothing has to: the included versions keep workin
 1. Set the number in `js/version.js` and in every `?v=` in `index.html`. The `?v=` makes browsers load the new files; the tests check that both match.
 2. Complete the entry in CHANGELOG.md (the tests check that the version has one), written for users: what is better now, not which function changed.
 3. Run the tests and do a test print if lines, heights or the 3MF changed.
-4. Tag the version, for example `v0.1.15`. GitHub Pages shows the state of the main branch.
+4. Tag the version, for example `v0.1.15`. Every change on the main branch goes online by itself.
 
 Bug fixes and small additions raise the last number, new abilities the middle one.
+
+## The website
+
+`.github/workflows/pages.yml` publishes the main branch on GitHub Pages while the repository is public. `tools/site.cjs` collects the files the app needs and puts the imprint into `imprint.html`.
+
+Under Settings, "Pages", the source has to be "GitHub Actions". With "Deploy from a branch", the files would go online as they are in the repository, without the imprint.
+
+Name and address are not part of the repository. They are stored as the secret `IMPRINT` under Settings, "Secrets and variables", "Actions": one line each for name, street, city, country and e-mail address, more lines are optional. Without the secret nothing is published. If you run your own version online, enter your own details; in many countries they are required.
+
+To see the page as it goes online:
+
+```bash
+IMPRINT="$(printf 'Jane Doe\n1 Sample Street\n12345 Sample City\nGermany\njane@example.com')" node tools/site.cjs _site
+```

@@ -79,6 +79,17 @@ const strokes = (rings, y) => {
     '?v= in index.html must match js/version.js',
   );
 
+  // Website: the imprint is put in as text, and nothing goes online without it
+  {
+    const { imprint } = require('../tools/site.cjs'),
+      source = fs.readFileSync(path.join(root, 'imprint.html'), 'utf8'),
+      done = imprint(source, 'Jane <b> Doe\r\n1 Sample Street\n\n12345 Sample City\nGermany\njane@example.com\n');
+    assert(done.includes('Jane &#60;b&#62; Doe<br>\n1 Sample Street<br>'));
+    assert(done.includes('href="mailto:jane@example.com"') && !/IMPRINT|without details/.test(done));
+    for (const bad of [undefined, '', 'Jane Doe', 'Jane Doe\n1 Sample Street\n12345 Sample City\nGermany'])
+      assert.throws(() => imprint(source, bad), /IMPRINT needs/);
+  }
+
   // Project file: comes back unchanged, damaged or foreign files are refused
   const mask = Uint8Array.from({ length: 5000 }, (_, i) => (i % 7 < 3 ? 1 : 0)),
     state = {
