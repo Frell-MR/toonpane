@@ -176,7 +176,7 @@ The rest of the code was written for ToonPane. It uses these published methods:
 
 ## Pictures and copyright
 
-Use pictures you made yourself or have the rights to. The motifs in the user guide were drawn for this project. Please do not add well-known film or comic characters to the repository, also not as test pictures.
+Use pictures you made yourself or have the rights to. Please do not add well-known film or comic characters to the repository, also not as test pictures.
 
 ## License
 
