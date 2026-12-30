@@ -56,7 +56,7 @@ The rules follow the usual look of cartoons:
 - It grows outwards only. Growing inwards would shrink the areas to color in.
 - The extra width is 1 % of the motif size, between 0.6 and 2 mm, until the user moves the slider.
 - Loose strokes, such as antennae, and extras below 5 % of the figure are not widened.
-- Narrow parts that enclose an area, such as fingers, count as part of the figure.
+- Narrow parts that enclose an area, such as fingers, count as part of the figure. They get 40 % of the extra width and are never filled from inside; with the full width, neighboring fingers would grow into one black patch at the default settings.
 - Slits below 1.2 mm are filled only where the outline touches them. Eyes and highlights stay open.
 
 ## Automatic values

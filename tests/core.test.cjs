@@ -386,9 +386,10 @@ const strokes = (rings, y) => {
         if (Math.abs(d - 230) < 4 && !(arm && f < 3)) m[y * 900 + x] = 1;
         if (d > 226 && x > 500 && x < 768 && f < 6 && (f >= 3 || x >= 760)) m[y * 900 + x] = 1;
       }
-    Core.addOutline(m, 900, 900, { ...OUT, size: 100, minLine: 0.5, outlineExtra: 1, fillNarrow: 0 }, 9);
+    Core.addOutline(m, 900, 900, { ...OUT, size: 100, minLine: 0.5, outlineExtra: 1, fillNarrow: 1.2 }, 9);
     assert(!m[450 * 900 + 540] && !m[450 * 900 + 650], 'finger stays open');
-    assert(m[438 * 900 + 650] && m[462 * 900 + 650], 'finger gets the outline');
+    assert(m[442 * 900 + 650] && m[458 * 900 + 650], 'finger gets an outline');
+    assert(!m[438 * 900 + 650] && m[450 * 900 + 62], 'a thinner one than the figure');
   }
   // Signature: outside goes, details inside stay
   const signed = image(

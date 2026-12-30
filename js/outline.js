@@ -14,7 +14,8 @@
       line = o.minLine * ppm,
       extra = o.outlineExtra * ppm;
     const figure = filled(m, w, h, o.closeGaps * ppm);
-    let main = figure;
+    let main = figure,
+      thick = figure;
     if (o.keepThin) {
       const inside = distance(m, w, h, 0),
         widths = [];
@@ -45,7 +46,7 @@
           h,
         ),
         total = k.list.reduce((s, g) => s + (g ? g.n : 0), 0);
-      main = maskOf(n, i => k.id[i] && k.list[k.id[i]].n >= (o.detailSize / 100) * total);
+      main = thick = maskOf(n, i => k.id[i] && k.list[k.id[i]].n >= (o.detailSize / 100) * total);
       // Narrow parts that enclose an area, such as fingers, belong to the figure they are joined to; loose strokes do not
       const toArea = distance(
           maskOf(n, i => figure[i] && !m[i]),
@@ -74,12 +75,17 @@
       );
     else if (!area) notes.push('No closed figure found, so no outline was added.');
     if (!area) return notes;
-    const out = distance(main, w, h, 1),
-      inn = distance(main, w, h, 0);
-    const band = maskOf(n, i => (main[i] ? inn[i] <= line * line : out[i] <= extra * extra));
+    // Narrow parts get less extra width and nothing inside, otherwise fingers would grow into one black patch
+    const out = distance(thick, w, h, 1),
+      thin = distance(main, w, h, 1),
+      inn = distance(main, w, h, 0),
+      less = 0.4 * extra;
+    const band = maskOf(n, i =>
+      main[i] ? thick[i] && inn[i] <= line * line : out[i] <= extra * extra || thin[i] <= less * less,
+    );
     for (let i = 0; i < n; i++) if (band[i]) m[i] = 1;
     if (o.fillNarrow > 0) {
-      // only gaps next to the outline, so eyes and highlights stay open
+      // only gaps next to the outline, so eyes and highlights stay open, and nothing inside narrow parts
       const s = (o.fillNarrow / 2) * ppm,
         free = distance(m, w, h, 1),
         toFree = distance(
@@ -89,7 +95,7 @@
           1,
         );
       const narrow = regions(
-          maskOf(n, i => !m[i] && toFree[i] > s * s),
+          maskOf(n, i => !m[i] && toFree[i] > s * s && (thick[i] || !main[i])),
           w,
           h,
         ),
