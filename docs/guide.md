@@ -25,7 +25,7 @@ This guide follows the way from a picture to a finished print. You need only ste
 
 Nothing you try can break anything: **Undo** goes back up to 100 steps for the current picture, and the small red arrow next to a changed setting resets only that one.
 
-![ToonPane with a drawing of a turtle](app.png)
+![ToonPane with a drawing of a boy playing soccer](app.png)
 
 ## Which pictures work
 
@@ -63,7 +63,7 @@ In the four flat views you can zoom with **+** and **−**, the mouse wheel, a t
 
 Use **Cut out** when a background or something next to the figure is in the way. If the picture has a plain white background, skip this step.
 
-![A loop drawn around a cat with the magic lasso](magic-lasso.png)
+![A loop drawn around a jumping girl with the magic lasso](magic-lasso.png)
 
 | Tool | What it does |
 |---|---|
@@ -83,7 +83,7 @@ Two hints for the magic lasso:
 - **Keep the loop outside the figure.** ToonPane learns the background from what lies along and outside your loop. If the loop runs across the figure, the color of the figure counts as background too, and parts of it disappear.
 - **Tolerance** decides how different colors may be and still count as background. Raise it if background remains, lower it if parts of the figure disappear. It applies to the next cut, so undo the last one first.
 
-![The cat after cutting out, the removed area is a checkerboard](cut-out.png)
+![The girl after cutting out, the removed area is a checkerboard](cut-out.png)
 
 ## 3. Check the lines
 
@@ -99,7 +99,7 @@ Settings marked **auto** follow the picture until you move them. The red arrow m
 
 Use **Erase** to remove lines after the conversion. The view shows the detected lines on top of the faded picture.
 
-![The Erase view with a cat and its ball](erase.png)
+![The Erase view with lines of the drawing](erase.png)
 
 - **Part** deletes a separate part with one tap, such as a signature, a bubble or an eye.
 - **Eraser** and **Lasso** remove what you paint over or circle.
@@ -141,7 +141,7 @@ If very many areas are red, a larger **Motif size** is often the better way.
 
 Two filaments give a base and raised lines. If your printer can use more, the areas between the lines can be printed in color, too: raise **Number of filaments**. Filament 1 is the base, 2 the relief, all others are for the areas.
 
-![The Color view with a cat in six filaments](color.png)
+![The Color view with the girl in six filaments](color.png)
 
 **Where the colors come from:**
 
@@ -197,7 +197,7 @@ These are starting points, not fixed rules. Layers are 0.2 mm high.
 
 | | Coloring in | Window picture | Wall art | Color print |
 |---|---|---|---|---|
-| | ![Turtle with a white base](use-coloring.png) | ![Cat with a thin, light blue base and a loop](use-window.png) | ![Turtle on a round tile](use-wall.png) | ![Cat printed in six filaments](use-color.png) |
+| | ![Girl with a white base](use-coloring.png) | ![Girl with a thin, light blue base and a loop](use-window.png) | ![Soccer player on a round tile](use-wall.png) | ![Girl printed in six filaments](use-color.png) |
 | Base | 3 to 7 layers, white | 1 to 3 layers, clear or light | 7 to 10 layers | 5 to 7 layers |
 | Relief | 3 to 5 layers, black | 3 to 4 layers, black | 3 to 4 layers | 3 to 4 layers |
 | Size | Larger, so that a pen fits into the areas | As the window allows | As you like | As you like |

@@ -2,7 +2,7 @@
 
 Turn line art and clipart into 3D-printable cartoon reliefs: a flat base with raised lines. Hang the print in a window, use it as wall art, or color it in. With several filaments, the areas between the lines are printed in color as well.
 
-![ToonPane turning a drawing of a turtle into a relief](docs/app.png)
+![ToonPane turning a drawing of a boy playing soccer into a relief](docs/app.png)
 
 **Live:** https://frell-mr.github.io/toonpane/ (planned, not online yet)
 
