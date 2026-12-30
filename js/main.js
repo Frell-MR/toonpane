@@ -337,7 +337,9 @@
     $('raised-baseLayers').hidden = $('raised-magnet').hidden = !raised.from;
     if (raised.from) {
       const why =
-        layersNeeded() > raised.to ? ', the most there are. The magnets still stick out.' : ' to fit magnets flush.';
+        heights().baseHeight - 0.6 < get(item.magnetThick) - 1e-6
+          ? ', the most there are. The magnets still stick out.'
+          : ' to fit magnets flush.';
       $('raised-baseLayers').textContent = `Raised from ${raised.from} to ${raised.to} layers${why}`;
       $('raised-magnet').textContent = `Base raised to ${raised.to} layers${why}`;
     }
