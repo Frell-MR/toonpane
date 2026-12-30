@@ -2,6 +2,10 @@
 
 All versions so far are from December 2026.
 
+## 0.2.8
+- **PrusaSlicer** and **EasyPrint** below the preview open the model directly in the slicer, without a download. For this, the 3MF is sent to Prusa; your picture stays on your device.
+- The 3D preview no longer cuts off wide models in the tilted view.
+
 ## 0.2.7
 - SVG files without a fixed size open correctly. Before, the model was missing or showed the wrong section.
 - **My filaments**: every area really gets the closest filament. Similar areas were sometimes joined first.

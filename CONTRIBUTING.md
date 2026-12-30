@@ -9,7 +9,7 @@ Please include the browser, the changed settings and what you expected. A pictur
 ## Ground rules
 
 - **Language:** code, comments, interface and documentation are in English.
-- **Privacy:** pictures stay on the device. No uploads, no analytics, no requests to other sites.
+- **Privacy:** pictures stay on the device. No analytics, and no requests to other sites, except the 3MF that goes to Prusa after a click on **PrusaSlicer** or **EasyPrint**.
 - **No build step:** `index.html` must keep working with a double click. Do not use ES modules or a CDN; [CONTEXT.md](CONTEXT.md) explains why.
 - **Pictures:** only motifs you drew yourself or that are freely licensed. No well-known characters.
 

@@ -90,6 +90,34 @@ const strokes = (rings, y) => {
       assert.throws(() => imprint(source, bad), /IMPRINT needs/);
   }
 
+  // Hand-over to the slicers: only links to the expected places are used
+  {
+    const good = {
+      easyprint_url: 'https://www.printables.com/slice?file_url=x',
+      prusaslicer_url: 'prusaslicer://open?file=x',
+    };
+    assert.deepEqual(Core.readAnswer(JSON.stringify(good)), {
+      easyprint: good.easyprint_url,
+      prusaslicer: good.prusaslicer_url,
+    });
+    for (const bad of [
+      '<html>',
+      'null',
+      '{}',
+      JSON.stringify({ ...good, easyprint_url: 'javascript:alert(1)' }),
+      JSON.stringify({ ...good, prusaslicer_url: 'https://example.com' }),
+    ])
+      assert.throws(() => Core.readAnswer(bad), /not understood/);
+    const agents = [
+      ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 10, true],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0, true],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5, false],
+      ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5, false],
+      ['Mozilla/5.0 (Linux; Android 15; Pixel 9)', 5, false],
+    ];
+    for (const [agent, touch, has] of agents) assert.equal(Core.hasPrusaSlicer(agent, touch), has, agent);
+  }
+
   // Project file: comes back unchanged, damaged or foreign files are refused
   const mask = Uint8Array.from({ length: 5000 }, (_, i) => (i % 7 < 3 ? 1 : 0)),
     state = {

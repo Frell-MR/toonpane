@@ -6,7 +6,7 @@ Turn line art and clipart into 3D-printable cartoon reliefs: a flat base with ra
 
 **Live:** https://frell-mr.github.io/toonpane/
 
-Everything runs in your browser. There is no installation and no server, and your pictures never leave your device.
+Everything runs in your browser. There is no installation, and your pictures never leave your device.
 
 ## Quick start
 
@@ -15,7 +15,7 @@ Everything runs in your browser. There is no installation and no server, and you
 3. Open **Cut out** to clean up the picture itself, for example to remove its background, or **Erase** to remove single parts of the relief, such as a signature. Both are optional.
 4. For a print in color, raise **Number of filaments** and check the result in the **Color** view.
 5. Set the base shape, the size and the number of layers.
-6. Click **Download 3MF** and open the file in your slicer.
+6. Click **Download 3MF** and open the file in your slicer, or open it directly in **PrusaSlicer** or **EasyPrint** with one click.
 
 The [user guide](docs/guide.md) explains every step and tool with pictures, starting points for coloring in, window pictures and wall art, and what to do if something looks wrong. All settings are listed in [docs/settings.md](docs/settings.md).
 
@@ -28,6 +28,8 @@ The [user guide](docs/guide.md) explains every step and tool with pictures, star
 ### Printing in PrusaSlicer
 
 The same file opens as one object with one part per extruder. Choose a printer profile with as many extruders as the file has filaments.
+
+The buttons **PrusaSlicer** and **EasyPrint** below the preview skip the download. They send the 3MF to Prusa, which passes it on to the slicer; see [Privacy](#privacy).
 
 ## Features
 
@@ -105,6 +107,7 @@ js/
   export3mf.js      3D parts to a 3MF file
   smooth.js         Smooths lines along their center
   simplify.js       Finds, merges and fills narrow areas
+  handoff.js        Hands the 3MF to PrusaSlicer or EasyPrint
   project.js        Saves and checks project files and presets
   viewer.js         3D preview (WebGL2)
   main.js           User interface, history, connects everything
@@ -149,11 +152,11 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
 
 ## Privacy
 
-Pictures are processed in your browser and never uploaded. ToonPane has no accounts, no cookies and no analytics, and makes no requests to other sites. Only settings you changed are stored in your browser. The online version is hosted on GitHub Pages; GitHub logs the IP addresses of visitors for security, see [About GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection).
+Pictures are processed in your browser and never uploaded. ToonPane has no accounts, no cookies and no analytics. It sends something to another site in one case only: if you click **PrusaSlicer** or **EasyPrint**, the finished 3MF goes to Prusa, so that the slicer can open it. According to Prusa, the file can be opened for 30 minutes and is deleted within a day. Only settings you changed are stored in your browser. The online version is hosted on GitHub Pages; GitHub logs the IP addresses of visitors for security, see [About GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection).
 
 ## Dependencies
 
-All of them are part of the repository. The page makes no requests to other sites.
+All of them are part of the repository. The page loads nothing from other sites.
 
 | Component | Version | License | Used for |
 |---|---|---|---|

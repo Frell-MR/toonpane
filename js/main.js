@@ -1139,9 +1139,12 @@
 
   // ---------- Picture to model ----------
 
-  const say = t => {
-    $('status').textContent = t;
+  let sending = false; // a 3MF is on its way to Prusa
+  const handoffButtons = () => {
+    $('to-prusaslicer').disabled = $('to-easyprint').disabled = sending || !model || !canvasWorks;
   };
+
+  const say = (...t) => $('status').replaceChildren(...t);
   // Erased areas within the same section, 1 = erased
   const erased = (a, w, h) => {
     const c = make('canvas', { width: w, height: h }),
@@ -1335,6 +1338,7 @@
     }
     $('empty').hidden = !!model || picked('view') !== '3d';
     $('save').disabled = !model || !canvasWorks;
+    handoffButtons();
     if (!viewer)
       notes.unshift('This browser cannot show the 3D preview (WebGL2 is missing). The 3MF download still works.');
     if (!canvasWorks)
@@ -1661,14 +1665,15 @@
     for (const p of model?.parts || [])
       if (p.filament > 2) p.name = `Color ${p.filament} ${$('color' + p.filament).value.toUpperCase()}`;
   };
+  const fileName = ending =>
+    (title
+      .replace(/[^\p{L}\p{N}]+/gu, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 60) || 'Relief-picture') + ending;
   const saveFile = async (b, ending, content) => {
     b.disabled = true;
     say('');
-    const file =
-      (title
-        .replace(/[^\p{L}\p{N}]+/gu, '-')
-        .replace(/^-|-$/g, '')
-        .slice(0, 60) || 'Relief-picture') + ending;
+    const file = fileName(ending);
     try {
       const blob = await content();
       const a = make('a', { href: URL.createObjectURL(blob), download: file });
@@ -1686,6 +1691,49 @@
     finish();
     if (model && canvasWorks) saveFile($('save'), '.3mf', () => Core.make3mf(model, title));
   });
+  // Opens the 3MF in a slicer. If the upload takes long, browsers no longer connect the new window with the click and may
+  // block it, so the message contains a link as well.
+  $('to-prusaslicer').hidden = !Core.hasPrusaSlicer(navigator.userAgent, navigator.maxTouchPoints);
+  const openIn = async (key, name) => {
+    finish();
+    if (!model || !canvasWorks || sending) return;
+    sending = true;
+    handoffButtons();
+    try {
+      const file = fileName('.3mf'),
+        percent = make('span'),
+        cancel = make('button', { type: 'button', className: 'link', textContent: 'Cancel' });
+      const job = Core.handOver(await Core.make3mf(model, title), file, p => (percent.textContent = `${p} %`));
+      cancel.addEventListener('click', job.cancel);
+      say('Sending the 3MF to Prusa … ', percent, ' ', cancel);
+      const links = await job.done;
+      if (!links) return say('Canceled.');
+      const a = make('a', { href: links[key], textContent: `Open ${name}` });
+      if (key === 'easyprint') {
+        Object.assign(a, { target: '_blank', rel: 'noopener' });
+        const w = open(links[key], '_blank');
+        if (w) w.opener = null;
+        say(w ? 'EasyPrint opens in a new tab. If you do not see it: ' : 'Ready. ', a);
+      } else {
+        a.click();
+        say(
+          'PrusaSlicer opens if version 2.6 or newer is installed. If nothing happens: ',
+          a,
+          ', or download the 3MF.',
+        );
+      }
+    } catch (e) {
+      if (!e.shown) console.error(e);
+      say(
+        `${e.shown ? e.message : `${name} could not be opened.`} Download the 3MF and open it in the slicer instead.`,
+      );
+    } finally {
+      sending = false;
+      handoffButtons();
+    }
+  };
+  $('to-prusaslicer').addEventListener('click', () => openIn('prusaslicer', 'PrusaSlicer'));
+  $('to-easyprint').addEventListener('click', () => openIn('easyprint', 'EasyPrint'));
   $('save-project').addEventListener('click', () => {
     if (picture)
       saveFile(

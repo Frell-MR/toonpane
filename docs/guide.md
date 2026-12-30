@@ -41,7 +41,7 @@ At least 1000 pixels on the longer side give smooth lines. SVG files are always 
 
 ## 1. Load a picture
 
-Choose a file, drop it on the page, or paste it from the clipboard. The picture is processed on your device and is not uploaded. The 3D model appears with settings chosen for this picture.
+Choose a file, drop it on the page, or paste it from the clipboard. The picture is processed on your device and is never uploaded. The 3D model appears with settings chosen for this picture.
 
 **In the 3D preview:** drag to rotate, use the mouse wheel or two fingers to zoom, or use the arrow keys and **+** and **−**. **Top** and **Tilted** jump to fixed views.
 
@@ -176,6 +176,13 @@ The size of the finished print is shown below the preview, with the amount of fi
 
 The file holds filament numbers, not colors. The list below the settings shows which color belongs to which number, so that you can load the filaments in the same order.
 
+**PrusaSlicer** and **EasyPrint** next to it open the model without a download:
+
+- **PrusaSlicer** starts the program on your computer. It needs version 2.6 or newer, with **Allow downloads from supported websites** switched on in its preferences, see [Prusa's help](https://help.prusa3d.com/article/opening-models-in-prusaslicer-from-supported-websites_399198). The button is missing on phones and tablets.
+- **EasyPrint** is the slicer from Prusa that runs in the browser. It opens in a new tab and asks you to sign in.
+
+For this, ToonPane sends the 3MF to Prusa; your picture stays on your device. If you do not want that, use **Download 3MF**.
+
 ### Bambu Studio and OrcaSlicer
 
 1. Open the 3MF. The note "The 3mf is not from Bambu Lab, load geometry data and color data only." is normal.
@@ -188,7 +195,7 @@ The model lies flat on the print bed with the relief on top and needs no support
 ### PrusaSlicer
 
 1. Choose a printer with as many extruders or filaments as the file has. With a single one, everything is printed in the same color.
-2. Open the 3MF. The object holds all parts, each with its extruder number.
+2. Open the 3MF, or click **PrusaSlicer** below the preview. The object holds all parts, each with its extruder number.
 3. Set the layer height and the first layer height to the values shown in the app, then slice.
 
 Other slicers have not been tested; reports are welcome.

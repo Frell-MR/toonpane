@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://frell-mr.github.io/toonpane/">
 <meta property="og:image" content="https://frell-mr.github.io/toonpane/docs/social.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=0.2.7">
+<link rel="stylesheet" href="style.css?v=0.2.8">
 </head><body>
 <script>
 // On narrow screens the preview comes first, also in keyboard order.
@@ -31,7 +31,8 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
     <p id="filaments" class="muted" hidden></p>
     <p class="muted">The same 3MF opens in all of these slicers.</p>
     <details open><summary>Bambu Studio, OrcaSlicer</summary><ol><li>Open the 3MF. The note “The 3mf is not from Bambu Lab, load geometry data and color data only.” is normal.</li><li>“Objects” lists the parts: “Base” (filament 1), “Relief” (filament 2) and one part for each further color. You can give each part another filament there.</li><li>Set “Layer height” to <b class="lh"></b> and “Initial layer height” to <b class="fl"></b>, so that no filament change lands inside a layer.</li></ol></details>
-    <details><summary>PrusaSlicer</summary><ol><li>Choose a printer with as many extruders or filaments as the file has. With a single one, PrusaSlicer prints everything in the same color.</li><li>Open the 3MF. The object holds the parts “Base” (extruder 1), “Relief” (extruder 2) and one part for each further color.</li><li>Set “Layer height” to <b class="lh"></b> and “First layer height” to <b class="fl"></b>, so that no filament change lands inside a layer.</li></ol></details>
+    <details><summary>PrusaSlicer</summary><ol><li>Choose a printer with as many extruders or filaments as the file has. With a single one, PrusaSlicer prints everything in the same color.</li><li>Open the 3MF, or click “PrusaSlicer” below the preview. The object holds the parts “Base” (extruder 1), “Relief” (extruder 2) and one part for each further color.</li><li>Set “Layer height” to <b class="lh"></b> and “First layer height” to <b class="fl"></b>, so that no filament change lands inside a layer.</li></ol></details>
+    <details><summary>EasyPrint</summary><ol><li>Click “EasyPrint” below the preview. EasyPrint is the slicer from Prusa that runs in the browser; you need an account at Printables or Prusa.</li><li>Choose your printer and check that each part has the right filament.</li><li>Set “Layer height” to <b class="lh"></b> and “First layer height” to <b class="fl"></b>, so that no filament change lands inside a layer.</li></ol></details>
   </section>
   <section><div class="row"><h2>Preset</h2><button type="button" class="help" id="help-preset" aria-label="Help: Preset" aria-expanded="false" data-tip="Your settings without the picture, to use them for similar pictures. “Copy preset” gives you a short text that you can keep in a note or send to others, “Save preset” a small file. Open the new picture first, then load the preset, because every new picture starts with its own size and sensitivity. Settings marked “auto” stay automatic. “Open preset” also takes the settings from a project file.">?</button></div><div class="pair"><button id="copy-preset">Copy preset</button><button id="paste-preset">Paste preset</button><button id="save-preset">Save preset</button><button id="open-preset">Open preset</button></div><textarea id="preset-text" rows="4" aria-label="Preset text" placeholder="Paste the preset here" spellcheck="false" hidden></textarea><input type="file" id="preset-file" accept=".json,application/json" hidden></section>
   <section><div class="row"><h2>Project</h2><button type="button" class="help" id="help-project" aria-label="Help: Project" aria-expanded="false" data-tip="Saves your picture together with all settings, cutouts and erased parts in one file, so that you can continue later or on another device. The file contains the original picture, so share it only if you may share the picture.">?</button></div><div class="pair"><button id="save-project" disabled>Save project</button><button id="open-project">Open project</button></div><input type="file" id="project-file" accept=".json,application/json" hidden></section>
@@ -71,29 +72,30 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
   </div>
   <div id="view"><canvas id="gl" tabindex="0" role="img" aria-label="3D preview, rotate with the mouse or the arrow keys"></canvas><canvas id="editor" hidden role="img" aria-label="Lines of the picture, tap or paint to erase"></canvas><div id="zoom" role="group" aria-label="Zoom" hidden><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-fit" title="Show the whole picture">100 %</button><button id="zoom-in" aria-label="Zoom in">+</button></div><div id="busy" role="status"><span></span></div><div id="empty"><p>Your relief appears here</p><button id="start">Choose a picture</button></div></div>
   <ul id="notes" aria-live="polite"></ul>
-  <div id="bar"><div><div id="dims">–</div><small id="info"></small></div><button id="save" disabled>Download 3MF</button><p id="status" role="status"></p></div>
+  <div id="bar"><div><div id="dims">–</div><small id="info"></small></div><button id="save" disabled>Download 3MF</button><div id="handoff"><span>Open directly in</span><button id="to-prusaslicer" disabled>PrusaSlicer</button><button id="to-easyprint" disabled>EasyPrint</button><small>Sends the 3MF to Prusa. Your picture stays on your device.</small></div><p id="status" role="status"></p></div>
 </main>
 <div id="ring" hidden></div>
 <div id="frame" hidden></div>
 <div id="tip" role="tooltip" hidden></div>
 <!-- Order matters: every file uses only what is loaded before it -->
-<script src="vendor/manifold.js?v=0.2.7"></script>
-<script src="js/version.js?v=0.2.7"></script>
-<script src="js/options.js?v=0.2.7"></script>
-<script src="js/raster.js?v=0.2.7"></script>
-<script src="js/erase.js?v=0.2.7"></script>
-<script src="js/figure.js?v=0.2.7"></script>
-<script src="js/cutout.js?v=0.2.7"></script>
-<script src="js/detect.js?v=0.2.7"></script>
-<script src="js/outline.js?v=0.2.7"></script>
-<script src="js/simplify.js?v=0.2.7"></script>
-<script src="js/smooth.js?v=0.2.7"></script>
-<script src="js/colors.js?v=0.2.7"></script>
-<script src="js/trace.js?v=0.2.7"></script>
-<script src="js/magnets.js?v=0.2.7"></script>
-<script src="js/model.js?v=0.2.7"></script>
-<script src="js/export3mf.js?v=0.2.7"></script>
-<script src="js/project.js?v=0.2.7"></script>
-<script src="js/viewer.js?v=0.2.7"></script>
-<script src="js/main.js?v=0.2.7"></script>
+<script src="vendor/manifold.js?v=0.2.8"></script>
+<script src="js/version.js?v=0.2.8"></script>
+<script src="js/options.js?v=0.2.8"></script>
+<script src="js/raster.js?v=0.2.8"></script>
+<script src="js/erase.js?v=0.2.8"></script>
+<script src="js/figure.js?v=0.2.8"></script>
+<script src="js/cutout.js?v=0.2.8"></script>
+<script src="js/detect.js?v=0.2.8"></script>
+<script src="js/outline.js?v=0.2.8"></script>
+<script src="js/simplify.js?v=0.2.8"></script>
+<script src="js/smooth.js?v=0.2.8"></script>
+<script src="js/colors.js?v=0.2.8"></script>
+<script src="js/trace.js?v=0.2.8"></script>
+<script src="js/magnets.js?v=0.2.8"></script>
+<script src="js/model.js?v=0.2.8"></script>
+<script src="js/export3mf.js?v=0.2.8"></script>
+<script src="js/handoff.js?v=0.2.8"></script>
+<script src="js/project.js?v=0.2.8"></script>
+<script src="js/viewer.js?v=0.2.8"></script>
+<script src="js/main.js?v=0.2.8"></script>
 </body></html>

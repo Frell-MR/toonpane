@@ -130,3 +130,11 @@ manifold-3d runs as WebAssembly, and JavaScript does not free its objects. In `b
 ## Why there are no modules and no CDN
 
 Browsers block ES modules on pages that are opened with a double click (`file://`). ToonPane should work that way, so the files are classic scripts and share a few global names. `index.html` loads them in order, and each file in `js/` takes the functions it needs from `Core` in its first lines, so it has to come after the files that provide them. The names: `Core`, `Viewer`, `OPTIONS`, `loadManifold`. All libraries and fonts are included, so the app works offline and no other site learns about its visitors.
+
+## Opening the 3MF in PrusaSlicer or EasyPrint
+
+`handoff.js` is the only file that sends anything, and only after a click. It follows [Prusa's guide for developers](https://slicer.printables.com/developers/import), section B: the 3MF goes to `slicer.printables.com/import`, without an account or a key, and the answer holds one link for each program, valid for 30 minutes.
+
+- A page cannot hand a file to PrusaSlicer without a detour: its `prusaslicer://` links accept only files on `printables.com` and a few other sites.
+- The new tab opens after the upload. If that takes more than a few seconds, browsers may block it, so the message contains a link as well.
+- The button for PrusaSlicer is hidden on phones and tablets, where that program does not exist.

@@ -199,9 +199,12 @@ void main(){ if(flat_>0.){ o=vec4(color,1.); return; }
         t = Math.tan(fov / 2);
       // Distance so that the part fits in width and height
       const ck = Math.cos(this.pitch),
-        tall = by * Math.max(0.35, Math.abs(ck)),
-        near = (by / 2) * Math.abs(Math.sin(this.pitch));
-      const dist = ((Math.max(bx / asp, tall) * 0.6) / t + near) / this.zoom,
+        turn = [Math.abs(Math.cos(this.yaw)), Math.abs(Math.sin(this.yaw))],
+        wide = bx * turn[0] + by * turn[1],
+        deep = bx * turn[1] + by * turn[0],
+        tall = deep * Math.max(0.35, Math.abs(ck)),
+        near = (deep / 2) * Math.abs(Math.sin(this.pitch));
+      const dist = ((Math.max(wide / asp, tall) * 0.57) / t + near) / this.zoom,
         n = Math.max(1, dist / 50),
         f = dist + 1000;
       const P = new Float32Array([

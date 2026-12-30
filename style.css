@@ -512,6 +512,16 @@ main {
   opacity: 0.5;
   cursor: default;
 }
+#handoff {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+#handoff[hidden] {
+  display: none;
+}
 #status {
   flex-basis: 100%;
   font-size: 15px;
@@ -535,8 +545,8 @@ li + li {
     display: block;
   }
   main {
-    height: 66vh;
-    height: 66svh;
+    height: calc(66vh + 80px);
+    height: calc(66svh + 80px);
     min-height: 430px;
   }
   aside {
