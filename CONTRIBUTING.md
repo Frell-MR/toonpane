@@ -25,7 +25,7 @@ ToonPane is licensed under `AGPL-3.0-only`. By contributing, you agree that your
 
 1. Read [CONTEXT.md](CONTEXT.md). It lists the traps, above all for the 3MF file.
 2. Put the change where it belongs: one file, one job. The list is in the README. Calculations stay free of page access.
-3. Run `node tests/core.test.cjs`. It takes about 20 seconds.
+3. Run `node tests/core.test.cjs`. It takes up to a minute.
 4. Open the page and check a line drawing and a colored picture in the 3D preview.
 5. If the 3MF changes, open it in Bambu Studio and PrusaSlicer and check that one object lists all parts with their filament.
 6. Add a line to [CHANGELOG.md](CHANGELOG.md). If a decision or a trap changes, update CONTEXT.md in the same step.

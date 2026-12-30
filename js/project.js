@@ -6,7 +6,8 @@
   'use strict';
   const FORMAT = 'toonpane-project',
     VERSION = 1,
-    LIMIT = 100e6; // characters
+    LIMIT = 100e6, // characters
+    STEPS = 50000; // far more than anyone makes by hand
 
   // Masks as run lengths, starting with the number of zeros
   const pack = m => {
@@ -122,7 +123,7 @@
     for (const k of ['sensitivity', 'outlineExtra', 'magnetCount', 'size', ...COLOR_SLOTS])
       auto[k] = p.auto?.[k] !== false;
     const steps = (list, masks, strokes) => {
-      need(Array.isArray(list) && list.length <= 1000);
+      need(Array.isArray(list) && list.length <= STEPS);
       return list.map(s => {
         need(s && typeof s === 'object');
         if (s.runs) {
@@ -150,13 +151,13 @@
     const simple = p.simple ?? [];
     need(
       Array.isArray(simple) &&
-        simple.length <= 1000 &&
+        simple.length <= STEPS &&
         simple.every(s => s && ['merge', 'fill', 'keep'].includes(s.type) && number(s.x) && number(s.y)),
     );
     const paint = p.paint ?? [];
     need(
       Array.isArray(paint) &&
-        paint.length <= 5000 &&
+        paint.length <= STEPS &&
         paint.every(
           s => s && Number.isInteger(s.filament) && s.filament >= 1 && s.filament <= 8 && number(s.x) && number(s.y),
         ),

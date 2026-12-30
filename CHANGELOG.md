@@ -2,6 +2,14 @@
 
 All versions so far are from December 2026.
 
+## 0.2.7
+- SVG files without a fixed size open correctly. Before, the model was missing or showed the wrong section.
+- **My filaments**: every area really gets the closest filament. Similar areas were sometimes joined first.
+- The note about the background is right after opening a project and after **Undo**.
+- If magnets are too thick for the highest base, the message says so instead of suggesting an impossible number of layers.
+- Projects with more than 1000 choices or erased parts can be opened again.
+- A clear message if no lines are left, or if **Remove background** finds nothing to remove. The note about a missing 3D preview stays visible.
+
 ## 0.2.6
 - The base gets more layers automatically when magnet pockets need them, with a message right at the setting. Switching the pockets off brings the old number back.
 

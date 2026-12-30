@@ -11,6 +11,7 @@ function settingsDoc() {
   const AUTO = {
     sensitivity: 'automatic',
     outlineExtra: 'automatic',
+    magnetCount: 'automatic',
     size: 'automatic',
     ignoreFills: 'automatic',
     invert: 'automatic',

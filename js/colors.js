@@ -102,18 +102,26 @@
     let suggested = [];
     if (n && o.palette.length > 2) {
       const colors = areaColors(img, relief),
-        own = o.colorMatch === 'filaments',
-        fixed = (own ? o.palette : o.palette.slice(0, 2)).map(toRgb),
-        groups = groupColors(
+        palette = o.palette.map(toRgb);
+      if (o.colorMatch === 'filaments') {
+        const labs = palette.map(toLab);
+        colors.forEach((c, k) => {
+          const lab = toLab(c),
+            d = labs.map(v => far(v, lab));
+          filament[k] = d.indexOf(Math.min(...d)) + 1;
+        });
+      } else {
+        const groups = groupColors(
           colors,
           areas.list.map(g => g.n),
-          fixed,
-          own ? 0 : o.palette.length - 2,
+          palette.slice(0, 2),
+          palette.length - 2,
         );
-      groups.forEach((g, i) => {
-        for (const k of g.members) filament[k] = i + 1;
-      });
-      if (!own) suggested = groups.slice(2).map(g => toHex(g.rgb));
+        groups.forEach((g, i) => {
+          for (const k of g.members) filament[k] = i + 1;
+        });
+        suggested = groups.slice(2).map(g => toHex(g.rgb));
+      }
     }
     for (const p of paint) {
       const g = p.filament <= o.palette.length && areaAt(areas, w, h, p.x, p.y, ppm);

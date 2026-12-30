@@ -76,6 +76,7 @@ The same file opens as one object with one part per extruder. Choose a printer p
 
 ## Known limits
 
+- Needs a browser version from 2024 or newer. The 3D preview uses WebGL2.
 - Made for line art and clipart. Photos are planned for a later version.
 - An area has one color. Shades and patterns inside an area without a line around them become that color, too.
 - The 3MF holds filament numbers, not colors. Load filaments in the slicer to match the list in the app.

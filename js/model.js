@@ -240,12 +240,13 @@
       let magnets = null;
       if (o.magnet > 0) {
         const r = o.magnet / 2 + 0.1,
-          depth = Math.min(o.magnetThick + 0.1, o.baseHeight - 0.6);
+          depth = Math.min(o.magnetThick + 0.1, o.baseHeight - 0.6),
+          need = flushLayers(o.magnetThick, o.layerHeight, o.firstLayer);
         if (depth < 0.4) notes.push('The base is too thin for a magnet. Raise “Base” to at least 1 mm.');
         else {
           if (depth < o.magnetThick)
             notes.push(
-              `The magnet pocket is only ${+depth.toFixed(1)} mm deep, so the magnet sticks out. Set “Base” to ${flushLayers(o.magnetThick, o.layerHeight, o.firstLayer)} layers to fit it flush.`,
+              `The magnet pocket is only ${+depth.toFixed(1)} mm deep, so the magnet sticks out. ${need > o.mostLayers ? 'Choose a smaller “Magnet thickness” or a larger “Layer height”.' : `Set “Base” to ${need} layers to fit it flush.`}`,
             );
           // Points all over the base, and those with enough base around them for a magnet
           const bb = base.bounds(),

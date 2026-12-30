@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Frank Beutell
 // User interface, history and picture views; connects everything.
+'use strict';
 {
-  ('use strict');
   const $ = id => document.getElementById(id),
     KEY = 'toonpane-2';
   const items = OPTIONS.flatMap(g => g.items),
@@ -160,13 +160,8 @@
   // Magnets raise the base until they sit flush. `from` is the number of layers before, 0 if the base is not raised;
   // `own` is set when a thinner base is chosen while the magnets are on, and lasts until they are switched off.
   let raised = { from: 0, to: 0, own: false };
-  const flush = () =>
-    get(item.magnet)
-      ? Math.min(
-          item.baseLayers.max,
-          Core.flushLayers(get(item.magnetThick), +get(item.layerHeight), +get(item.firstLayer)),
-        )
-      : 0;
+  const layersNeeded = () => Core.flushLayers(get(item.magnetThick), +get(item.layerHeight), +get(item.firstLayer));
+  const flush = () => (get(item.magnet) ? Math.min(item.baseLayers.max, layersNeeded()) : 0);
   const fitBase = () => {
     const now = get(item.baseLayers),
       from = raised.from && now === raised.to ? raised.from : now,
@@ -341,8 +336,10 @@
     showPalette(v);
     $('raised-baseLayers').hidden = $('raised-magnet').hidden = !raised.from;
     if (raised.from) {
-      $('raised-baseLayers').textContent = `Raised from ${raised.from} to ${raised.to} layers to fit magnets flush.`;
-      $('raised-magnet').textContent = `Base raised to ${raised.to} layers to fit magnets flush.`;
+      const why =
+        layersNeeded() > raised.to ? ', the most there are. The magnets still stick out.' : ' to fit magnets flush.';
+      $('raised-baseLayers').textContent = `Raised from ${raised.from} to ${raised.to} layers${why}`;
+      $('raised-magnet').textContent = `Base raised to ${raised.to} layers${why}`;
     }
     $('a-back').hidden = !v.magnet;
     for (const e of document.querySelectorAll('.lh')) e.textContent = mm(+v.layerHeight);
@@ -363,6 +360,7 @@
       loop: v.loop ? v.loopHole : 0,
       magnet: v.magnet ? v.magnetSize : 0,
       magnetCount: auto.magnetCount ? 0 : v.magnetCount,
+      mostLayers: item.baseLayers.max,
       palette: palette(v),
     };
   };
@@ -532,7 +530,7 @@
     if (type === 'lasso') return { type, color: WHITE, w, h, runs: Core.pack(drop ? loop : loop.map(v => 1 - v)) };
     // Parts to remove often touch the figure, so only the main color along the loop counts as background there
     const s = Core.shrinkWrap(img, loop, tolerance, drop ? 0.6 : 0.95, !points);
-    if (!s) return null;
+    if (!s || (!points && s.inside.every(v => v))) return null;
     return drop
       ? { type, color: s.color, w, h, runs: Core.pack(Core.widen(s.inside, w, h, 2)) }
       : { type, color: WHITE, w, h, runs: Core.pack(s.inside.map(v => 1 - v)) };
@@ -550,7 +548,12 @@
       if (c) return addCut(c);
       drawView();
       compute(); // also ends the busy sign
-      if (from === picture) say('Nothing stands out here. Draw the loop a little farther outside.');
+      if (from === picture)
+        say(
+          points
+            ? 'Nothing stands out here. Draw the loop a little farther outside.'
+            : 'No background was found that could be removed.',
+        );
     }, 60);
   };
 
@@ -1275,14 +1278,10 @@
           notes.push(`Size set to ${o.size} mm so that fine details print cleanly.`);
         if (!auto.size && o.size < need) notes.push(`Fine details may merge at ${o.size} mm. Suggested: ${need} mm.`);
         notes.push(...t.notes);
-        traced = {
-          ...t.relief,
-          a,
-          img: [img.width, img.height],
-          filament: t.colors.filament,
-        };
-        const unused = o.palette.length - new Set([1, 2, ...t.colors.filament]).size;
-        if (o.palette.length > 2 && unused && !ownColors())
+        const filament = t.colors?.filament || []; // no lines are left: nothing to color
+        traced = { ...t.relief, a, img: [img.width, img.height], filament };
+        const unused = o.palette.length - new Set([1, 2, ...filament]).size;
+        if (k && o.palette.length > 2 && unused && !ownColors())
           notes.push(
             unused === o.palette.length - 2
               ? 'No area of this picture has a color of its own. Open “Color” and choose a filament for each area.'
@@ -1295,8 +1294,7 @@
             link: 'Show and simplify',
             go: showNarrow,
           });
-        if (!picture.plain)
-          notes.push('The background is not plain. Remove it in “Cut out” if it should not be printed.');
+        if (!isPlain()) notes.push('The background is not plain. Remove it in “Cut out” if it should not be printed.');
         if (t.coverage > 0.6 && o.mode === 'lines')
           notes.push('More than half of the motif turns black. Lower “Sensitivity” or switch “Light lines on dark”.');
         if (Math.max(a.w * picture.w, a.h * picture.h) < 250 && !picture.svg)
@@ -1335,6 +1333,8 @@
     }
     $('empty').hidden = !!model || picked('view') !== '3d';
     $('save').disabled = !model || !canvasWorks;
+    if (!viewer)
+      notes.unshift('This browser cannot show the 3D preview (WebGL2 is missing). The 3MF download still works.');
     if (!canvasWorks)
       notes.unshift(
         'This browser changes picture data to prevent tracking, so the model would be wrong. Allow canvas access for this page in the privacy settings of the browser, then reload the page.',
@@ -1393,6 +1393,13 @@
     timer = setTimeout(compute, 120);
   };
 
+  // Whether the background has one color; cutouts and undo change that
+  let plain = {};
+  const isPlain = () => {
+    if (plain.picture !== picture || plain.cuts !== cuts)
+      plain = { picture, cuts, value: Core.plainBorder(pixels(picture, ALL, ...fit(picture.w, picture.h, 700))) };
+    return plain.value;
+  };
   // Chooses settings that depend on the picture and its cutouts. Values changed by hand stay.
   const adapt = fresh => {
     const p = pixels(picture, ALL, 40, 40).data,
@@ -1404,14 +1411,28 @@
     fits.invert = r / 160 < 90;
     const img = pixels(picture, ALL, ...fit(picture.w, picture.h, 700));
     fits.ignoreFills = Core.looksColored(img, fits.invert);
-    picture.plain = Core.plainBorder(img);
     for (const k of ['invert', 'ignoreFills']) if (fresh || get(item[k]) === old[k]) set(item[k], fits[k]);
+  };
+  // Browsers do not agree on the size of an SVG without width and height and cut it out in the wrong place, so it gets both
+  const withSize = async blob => {
+    if (!/svg/.test(blob.type)) return blob;
+    const doc = new DOMParser().parseFromString(await blob.text(), 'image/svg+xml'),
+      e = doc.documentElement,
+      fixed = k => /^\s*[\d.]+\s*(px|pt|pc|mm|cm|in)?\s*$/.test(e.getAttribute(k) || ''),
+      [, , w, h] = (e.getAttribute('viewBox') || '')
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number);
+    if (e.nodeName !== 'svg' || (fixed('width') && fixed('height')) || !(w > 0 && h > 0)) return blob;
+    e.setAttribute('width', (1000 * w) / Math.max(w, h));
+    e.setAttribute('height', (1000 * h) / Math.max(w, h));
+    return new Blob([new XMLSerializer().serializeToString(doc)], { type: blob.type });
   };
   // `project`: a checked project whose settings and steps replace the automatic ones
   const load = async (blob, name, mode, project) => {
     const id = ++run;
     say('');
-    const url = URL.createObjectURL(blob),
+    const url = URL.createObjectURL(await withSize(blob)),
       el = new Image();
     try {
       el.src = url;

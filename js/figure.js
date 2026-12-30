@@ -408,7 +408,7 @@
             w,
             h,
           ),
-          least = 0.004 * (v ? Math.max(...list.map(g => (g ? g.n : 0))) : m.reduce((a, b) => a + b, 0));
+          least = 0.004 * (v ? list.reduce((s, g) => Math.max(s, g ? g.n : 0), 0) : m.reduce((a, b) => a + b, 0));
         for (let i = 0; i < m.length; i++) if (id[i] && list[id[i]].n < least) m[i] = 1 - v;
       }
       return m;

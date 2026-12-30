@@ -123,6 +123,8 @@ const strokes = (rings, y) => {
   const text = Core.writeProject(state);
   assert.deepEqual(Core.readProject(text), state);
   assert.deepEqual(Core.unpack(Core.pack(mask)), mask);
+  const many = { ...state, simple: Array.from({ length: 5000 }, (_, i) => ({ type: 'fill', x: i, y: 0 })) };
+  assert.equal(Core.readProject(Core.writeProject(many)).simple.length, 5000, 'what the app saves, it can open');
   const old = JSON.parse(text);
   delete old.paint;
   assert.deepEqual(Core.readProject(JSON.stringify(old)).paint, [], 'projects from before 0.2');
@@ -547,6 +549,11 @@ const strokes = (rings, y) => {
     'nearest of my filaments',
   );
   assert.deepEqual(
+    colorBy({ palette: ['#ffffff', '#1a1a1a', '#ff8080', '#602030'], colorMatch: 'filaments' }).got.slice(0, 2),
+    [3, 4],
+    'similar areas are not joined before the nearest filament is chosen',
+  );
+  assert.deepEqual(
     colorBy({}, [
       [2, 650, 650],
       [9, 250, 250],
@@ -601,6 +608,9 @@ const strokes = (rings, y) => {
       'one small magnet is too weak',
     );
     assert.equal(with_({ magnetCount: 0, magnet: 30, magnetThick: 1.4 }).notes.length, 0);
+    // The note never asks for more layers than there are
+    const thick = o => with_({ magnetThick: 3, layerHeight: 0.12, firstLayer: 0.2, ...o }).notes.join();
+    assert(/to 31 layers/.test(thick({ mostLayers: 31 })) && /larger “Layer height”/.test(thick({ mostLayers: 30 })));
     assert(with_({ magnetCount: 12, magnet: 5 }).magnets.length === 12);
     // Only a narrow strip: fewer fit, and none overlap
     const strip = [

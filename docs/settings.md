@@ -344,5 +344,5 @@ Thickness of your magnets. At least 0.6 mm of base stays above it, so the base g
 
 Automatic: as many as the weight of the print needs on a painted fridge, with usual neodymium magnets of the chosen size, and more on a large print so that no corner is far from a magnet. The pockets move to their best places whenever the number changes. Rubber or ferrite magnets are much weaker and need several times as many.
 
-- **Default:** 1
+- **Default:** automatic
 - **Values:** 1 to 12
