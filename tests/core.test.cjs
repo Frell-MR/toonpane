@@ -89,6 +89,7 @@ const strokes = (rings, y) => {
       auto: {
         sensitivity: true,
         outlineExtra: false,
+        magnetCount: true,
         size: false,
         ...Object.fromEntries(Core.COLOR_SLOTS.map(k => [k, k !== 'color4'])),
       },
@@ -177,7 +178,8 @@ const strokes = (rings, y) => {
   // Preset: only settings chosen by hand, also after a notes app changed the quotes, and from a project file
   const preset = Core.writePreset(state),
     wanted = { ...state.values };
-  for (const k of ['sensitivity', 'invert', ...Core.COLOR_SLOTS.filter(k => state.auto[k])]) delete wanted[k];
+  for (const k of ['sensitivity', 'magnetCount', 'invert', ...Core.COLOR_SLOTS.filter(k => state.auto[k])])
+    delete wanted[k];
   if (state.values.ignoreFills === state.fits.ignoreFills) delete wanted.ignoreFills;
   assert(Core.isPreset(preset) && !Core.isPreset(text) && preset.length < 1500);
   for (const t of [preset, `My preset:\n${preset.replace(/"([^"]*)"/g, '“$1”')}\n`, text])
@@ -552,6 +554,68 @@ const strokes = (rings, y) => {
     [four.got[2], 2],
     'chosen by hand',
   );
+
+  // Magnets: the estimate stays close to catalog values, in newtons
+  for (const [d, h, f] of [
+    [6, 2, 7.3],
+    [8, 1, 5.3],
+    [8, 3, 14.7],
+    [10, 3, 17.7],
+    [20, 10, 108],
+    [30, 3, 65.7],
+    [30, 10, 196],
+    [60, 5, 206],
+  ])
+    assert(Math.abs(Core.pull(d, h) / f - 1) < 0.2, `pull ${d} × ${h}: ${Core.pull(d, h)}`);
+  assert.equal(Core.magnetsNeeded(10, 10, 1), 1);
+  assert(Core.magnetsNeeded(40, 6, 1) > Core.magnetsNeeded(40, 10, 1));
+  {
+    // A square plate of 160 mm: four magnets go to the middle of its quarters
+    const square = r => [
+        [-r, -r],
+        [r, -r],
+        [r, r],
+        [-r, r],
+      ],
+      plate = [square(80), square(78).reverse()],
+      with_ = o => Core.buildParts(W, plate, { ...O, margin: 0, magnet: 10, magnetThick: 1, ...o }),
+      none = with_({ magnet: 0 }).parts[0].volume;
+    const four = with_({ magnetCount: 4 });
+    assert.equal(four.magnets.length, 4);
+    for (const [x, y] of four.magnets) assert(Math.hypot(Math.abs(x) - 40, Math.abs(y) - 40) < 4, `${x} ${y}`);
+    watertight(four.parts[0]);
+    assert(Math.abs(none - four.parts[0].volume - 4 * Math.PI * 5.1 ** 2 * 1.1) < 5, 'four pockets');
+    assert(Math.hypot(...with_({ magnetCount: 1 }).magnets[0]) < 3, 'one magnet sits in the middle');
+    const auto = with_({ magnetCount: 0 });
+    assert(auto.magnets.length >= 3 && !auto.notes.length, `${auto.magnets.length} ${auto.notes}`);
+    assert(
+      with_({ magnetCount: 1 }).notes.some(n => n.includes('at least')),
+      'one small magnet is too weak',
+    );
+    assert.equal(with_({ magnetCount: 0, magnet: 30, magnetThick: 1.4 }).notes.length, 0);
+    assert(with_({ magnetCount: 12, magnet: 5 }).magnets.length === 12);
+    // Only a narrow strip: fewer fit, and none overlap
+    const strip = [
+        [
+          [-20, -5],
+          [20, -5],
+          [20, 5],
+          [-20, 5],
+        ],
+        [
+          [-19, 4],
+          [19, 4],
+          [19, -4],
+          [-19, -4],
+        ],
+      ],
+      few = Core.buildParts(W, strip, { ...O, margin: 0, magnet: 6, magnetThick: 1, magnetCount: 12 });
+    assert(few.magnets.length >= 3 && few.magnets.length < 6 && few.notes.some(n => n.startsWith('Only')));
+    few.magnets.forEach((p, i) =>
+      few.magnets.slice(i + 1).forEach(q => assert(Math.hypot(p[0] - q[0], p[1] - q[1]) > 8, 'magnets apart')),
+    );
+    watertight(few.parts[0]);
+  }
 
   // Colored parts are watertight and do not overlap; together with the base they fill exactly the plate
   // Several areas of the picture can end up in one gap of the model: most points decide, not the first one

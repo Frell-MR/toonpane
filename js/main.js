@@ -17,6 +17,7 @@
     'mainOnly',
     'evenLight',
     'outlineExtra',
+    'magnetCount',
     'size',
     'simplify',
     'smooth',
@@ -26,6 +27,7 @@
     auto = {
       sensitivity: true,
       outlineExtra: true,
+      magnetCount: true,
       size: true,
       ...Object.fromEntries(SLOTS.map(k => [k, true])),
     };
@@ -313,6 +315,7 @@
       $('out-' + i.id).textContent = t;
     }
     showPalette(v);
+    $('a-back').hidden = !v.magnet;
     for (const e of document.querySelectorAll('.lh')) e.textContent = mm(+v.layerHeight);
     for (const e of document.querySelectorAll('.fl')) e.textContent = mm(+v.firstLayer);
     if (viewer) {
@@ -330,6 +333,7 @@
       margin: v.margin < 0 ? 'flush' : v.margin,
       loop: v.loop ? v.loopHole : 0,
       magnet: v.magnet ? v.magnetSize : 0,
+      magnetCount: auto.magnetCount ? 0 : v.magnetCount,
       palette: palette(v),
     };
   };
@@ -1152,16 +1156,26 @@
     return [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))];
   };
 
-  // Settings that change only the colors: the lines and the size can stay
-  const NOT_TRACED = ['colors', 'colorMatch', 'colorLayers', 'color1', 'color2', ...SLOTS],
+  // Settings that change only the colors or the magnets: the lines and the size can stay
+  const NOT_TRACED = [
+      'colors',
+      'colorMatch',
+      'colorLayers',
+      'color1',
+      'color2',
+      ...SLOTS,
+      'magnet',
+      'magnetSize',
+      'magnetThick',
+      'magnetCount',
+    ],
     traceKey = () => {
       const v = values();
-      for (const k of NOT_TRACED) delete v[k];
       for (const k in auto) if (auto[k]) v[k] = 'auto';
-      for (const k of SLOTS) delete v[k];
+      for (const k of NOT_TRACED) delete v[k];
       return JSON.stringify(v);
     };
-  let kept = null; // what the last calculation found, for the next one that changes only colors
+  let kept = null; // what the last calculation found, for the next one that changes only colors or magnets
   const calculate = () => {
     let o = settings();
     const notes = [];
@@ -1257,6 +1271,7 @@
       }
       model = k;
       viewer?.setModel(k);
+      if (auto.magnetCount) $('magnetCount').value = k?.magnets.length || 1;
       if (k) {
         notes.unshift(...k.notes);
         if (Math.max(k.size[0], k.size[1]) > 250)
@@ -1270,6 +1285,8 @@
           n > 1
             ? `Solid PLA: up to ${g.reduce((a, b) => a + b)} g in ${g.length} filaments. About ${layers * (n - 1) + 1} filament changes`
             : `Solid PLA: up to ${g[0]} g for the base and ${g[1]} g for the relief`;
+        const m = k.magnets.length;
+        if (m) $('info').textContent += `. ${m} ${m === 1 ? 'magnet' : 'magnets'}, ${o.magnet} × ${o.magnetThick} mm`;
       } else {
         $('empty').textContent =
           'No lines found. Raise “Sensitivity” or choose “Color areas”.' +
@@ -1578,6 +1595,7 @@
     });
   $('a-top').addEventListener('click', () => viewer?.view(0, 0));
   $('a-tilted').addEventListener('click', () => viewer?.view(...viewer.home));
+  $('a-back').addEventListener('click', () => viewer?.view(Math.PI, 3.1));
 
   // The part names hold the color, so that it is easy to find the right filament in the slicer
   const renameColors = () => {

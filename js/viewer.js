@@ -19,6 +19,28 @@ void main(){ if(flat_>0.){ o=vec4(color,1.); return; }
   };
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 
+  // Magnets in their pockets, only for the preview
+  const DISC = 40,
+    discs = (spots, { d, h, top }) => {
+      const v = [],
+        t = [];
+      for (const [x, y] of spots) {
+        const a = v.length / 3;
+        for (let i = 0; i < DISC; i++)
+          for (const z of [top - h, top]) {
+            const w = (2 * Math.PI * i) / DISC;
+            v.push(x + (d / 2) * Math.cos(w), y + (d / 2) * Math.sin(w), z);
+          }
+        for (let i = 0; i < DISC; i++) {
+          const p = a + 2 * i,
+            q = a + 2 * ((i + 1) % DISC);
+          t.push(p, q, p + 1, q, q + 1, p + 1);
+          if (i > 1) t.push(a, p, p - 2);
+        }
+      }
+      return { v: new Float32Array(v), t: new Uint32Array(t), filament: 0 };
+    };
+
   globalThis.Viewer = class {
     constructor(cv) {
       this.cv = cv;
@@ -131,7 +153,7 @@ void main(){ if(flat_>0.){ o=vec4(color,1.); return; }
       }
       this.parts = !k
         ? []
-        : k.parts.map(t => {
+        : [...k.parts, ...(k.magnets.length ? [discs(k.magnets, k.magnet)] : [])].map(t => {
             const vao = gl.createVertexArray(),
               b = gl.createBuffer(),
               i = gl.createBuffer();
@@ -217,7 +239,7 @@ void main(){ if(flat_>0.){ o=vec4(color,1.); return; }
       }
       gl.uniform1f(this.u('flat_'), 0);
       for (const x of this.parts) {
-        gl.uniform3fv(this.u('color'), rgb(this.colors[x.f - 1] || '#888888'));
+        gl.uniform3fv(this.u('color'), rgb(this.colors[x.f - 1] || '#3a424c'));
         this.drawPart(x);
       }
     }

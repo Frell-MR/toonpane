@@ -5,7 +5,7 @@
 <title>ToonPane</title>
 <meta name="description" content="Turns line art and clipart into 3D-printable cartoon reliefs for window pictures, wall art or coloring in. Runs in the browser and saves a 3MF with a separate part for each filament.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="style.css?v=0.2.4">
+<link rel="stylesheet" href="style.css?v=0.2.5">
 </head><body>
 <script>
 // On narrow screens the preview comes first, also in keyboard order.
@@ -30,7 +30,7 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
 </aside>
 <main>
   <div id="top"><div class="choice" role="radiogroup" aria-label="View"><label><input type="radio" name="view" id="v-cut" value="cut" disabled>Cut out</label><label><input type="radio" name="view" id="v-3d" value="3d" checked>3D</label><label><input type="radio" name="view" id="v-erase" value="erase" disabled>Erase</label><label><input type="radio" name="view" id="v-simple" value="simple" disabled>Simplify</label><label><input type="radio" name="view" id="v-color" value="color" disabled>Color</label></div>
-  <div id="angles"><button id="a-top">Top</button><button id="a-tilted">Tilted</button></div><button id="to-3d" hidden>Show 3D model</button></div>
+  <div id="angles"><button id="a-top">Top</button><button id="a-tilted">Tilted</button><button id="a-back" hidden>Back</button></div><button id="to-3d" hidden>Show 3D model</button></div>
   <div id="cutter" class="tools" hidden>
     <div class="choice" role="radiogroup" aria-label="Cutout tool"><label><input type="radio" name="cutter" id="c-magic" value="magic" checked>Magic lasso</label><label><input type="radio" name="cutter" id="c-lasso" value="lasso">Lasso</label><label><input type="radio" name="cutter" id="c-wand" value="wand">Wand</label><label><input type="radio" name="cutter" id="c-rub" value="rub">Eraser</label><label><input type="radio" name="cutter" id="c-back" value="back">Bring back</label></div>
     <button type="button" class="help" id="help-cutter" aria-label="Help: Cutout tools" aria-expanded="false" data-tip="Optional: cleans up your picture before it becomes a relief. “Magic lasso”: circle something roughly, the loop snaps to its edge, also on a busy background. Keep the loop outside the figure. “Lasso” cuts exactly along your line. “Wand”: tap an area of one color to remove it. “Eraser” removes what you paint over, “Bring back” undoes cutting with a brush.">?</button>
@@ -66,22 +66,23 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
 <div id="frame" hidden></div>
 <div id="tip" role="tooltip" hidden></div>
 <!-- Order matters: every file uses only what is loaded before it -->
-<script src="vendor/manifold.js?v=0.2.4"></script>
-<script src="js/version.js?v=0.2.4"></script>
-<script src="js/options.js?v=0.2.4"></script>
-<script src="js/raster.js?v=0.2.4"></script>
-<script src="js/erase.js?v=0.2.4"></script>
-<script src="js/figure.js?v=0.2.4"></script>
-<script src="js/cutout.js?v=0.2.4"></script>
-<script src="js/detect.js?v=0.2.4"></script>
-<script src="js/outline.js?v=0.2.4"></script>
-<script src="js/simplify.js?v=0.2.4"></script>
-<script src="js/smooth.js?v=0.2.4"></script>
-<script src="js/colors.js?v=0.2.4"></script>
-<script src="js/trace.js?v=0.2.4"></script>
-<script src="js/model.js?v=0.2.4"></script>
-<script src="js/export3mf.js?v=0.2.4"></script>
-<script src="js/project.js?v=0.2.4"></script>
-<script src="js/viewer.js?v=0.2.4"></script>
-<script src="js/main.js?v=0.2.4"></script>
+<script src="vendor/manifold.js?v=0.2.5"></script>
+<script src="js/version.js?v=0.2.5"></script>
+<script src="js/options.js?v=0.2.5"></script>
+<script src="js/raster.js?v=0.2.5"></script>
+<script src="js/erase.js?v=0.2.5"></script>
+<script src="js/figure.js?v=0.2.5"></script>
+<script src="js/cutout.js?v=0.2.5"></script>
+<script src="js/detect.js?v=0.2.5"></script>
+<script src="js/outline.js?v=0.2.5"></script>
+<script src="js/simplify.js?v=0.2.5"></script>
+<script src="js/smooth.js?v=0.2.5"></script>
+<script src="js/colors.js?v=0.2.5"></script>
+<script src="js/trace.js?v=0.2.5"></script>
+<script src="js/magnets.js?v=0.2.5"></script>
+<script src="js/model.js?v=0.2.5"></script>
+<script src="js/export3mf.js?v=0.2.5"></script>
+<script src="js/project.js?v=0.2.5"></script>
+<script src="js/viewer.js?v=0.2.5"></script>
+<script src="js/main.js?v=0.2.5"></script>
 </body></html>

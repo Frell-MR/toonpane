@@ -319,23 +319,30 @@ Inner diameter of the hanging loop. The ring around it is always 3 mm wide.
 - **Default:** 4 mm
 - **Values:** 2 to 10 mm
 
-### Magnet pocket on the back
+### Magnet pockets on the back
 
-Adds a round recess in the back for gluing in a magnet. It sits in the middle or, if there is no room, at the widest place. The base needs at least 1 mm.
+Adds round recesses in the back for gluing in magnets, one large one or several small ones. They are spread evenly, so that each carries a similar share of the print. The base needs at least 1 mm.
 
 - **Default:** off
 - **Values:** on, off
 
 ### Magnet diameter
 
-Diameter of your magnet. The pocket is made 0.2 mm wider so that the magnet fits in.
+Diameter of your magnets. The pockets are made 0.2 mm wider so that the magnets fit in.
 
 - **Default:** 10 mm
-- **Values:** 4 to 25 mm
+- **Values:** 3 to 30 mm
 
 ### Magnet thickness
 
-Thickness of your magnet. At least 0.6 mm of base stays above it, so thick magnets need more base layers.
+Thickness of your magnets. At least 0.6 mm of base stays above it, so thick magnets need more base layers.
 
 - **Default:** 1 mm
 - **Values:** 0.5 to 5 mm
+
+### Number of magnets
+
+Automatic: as many as the weight of the print needs on a painted fridge, with usual neodymium magnets of the chosen size, and more on a large print so that no corner is far from a magnet. The pockets move to their best places whenever the number changes. Rubber or ferrite magnets are much weaker and need several times as many.
+
+- **Default:** 1
+- **Values:** 1 to 12

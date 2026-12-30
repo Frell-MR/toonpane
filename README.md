@@ -63,7 +63,7 @@ The same file opens as one object with one part per extruder. Choose a printer p
 - Bridges hold separate parts together
 - The motif size is chosen from the finest details, normally 100 mm and up to 200 mm overall
 - Base and relief height are set in layers, from a one-layer sheet to a sturdy plate
-- Optional hanging loop above the center of mass, and magnet pocket
+- Optional hanging loop above the center of mass, and pockets for one large or several small magnets, spread evenly
 
 ### Working with it
 - 3D preview with rotation and zoom
@@ -97,6 +97,7 @@ js/
   outline.js        Cartoon outline, gaps in the lines inside
   colors.js         Colors of the areas, matched to filaments
   trace.js          Line mask to contours in mm, automatic size
+  magnets.js        How many magnets, and where
   model.js          Contours to 3D parts (base, relief, colors)
   export3mf.js      3D parts to a 3MF file
   smooth.js         Smooths lines along their center

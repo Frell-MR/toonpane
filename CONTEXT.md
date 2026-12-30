@@ -69,6 +69,15 @@ Settings that belong to a picture are listed in `PER_PICTURE` and are not stored
 
 `sizeForDetails` looks for the smallest size at which the areas between the lines stay open after thin lines have been widened. The app uses at least 100 mm for the motif and at most 200 mm for the whole print, so that it fits common print beds. The base starts with 7 layers and the relief with 4; these values come from the first test print, where 2 mm and 1 mm were thicker than needed.
 
+## Magnets
+
+`magnets.js` answers two questions without asking for the strength of a magnet.
+
+- **How many?** `pull` estimates the pull of a neodymium disc from diameter and thickness; the formula is fitted to catalog values of discs between 6 and 60 mm. On a fridge a print does not fall off, it slides down, and that takes far less force: K&J Magnetics measured 0.24 lb for a magnet with 6.44 lb of pull on a painted fridge, about 4 %. `holds` uses 2 %, so half is kept as a reserve.
+- **Where?** `spread` uses Lloyd's algorithm (centroidal Voronoi cells): each magnet moves to the middle of the part of the base nearest to it, but only to places with enough base around the pocket. Several starting points compete. Among similar results the one with more magnets at the top wins, because a print tips away from the wall there.
+
+On its own (`magnetCount` 0) the app adds magnets, up to four, until no part of the base is farther than 60 mm plus two diameters from one. A number set by hand is kept; a note appears only if it is too low for the weight.
+
 ## 3MF: the traps
 
 - The file holds **the model twice**, because the slicers keep parts together in different ways. Each slicer finds only its own copy:

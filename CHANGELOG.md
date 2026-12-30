@@ -2,6 +2,11 @@
 
 All versions so far are from December 2026.
 
+## 0.2.5
+- **Several magnets**: use one large magnet or up to 12 small ones. ToonPane suggests the number from the size of the magnets and the weight of the print, and spreads them evenly over the back.
+- A note appears if the magnets are too weak or do not fit.
+- **Back** shows the magnet pockets in the 3D preview.
+
 ## 0.2.4
 - Fingers and other narrow areas between two lines stay open in colored pictures instead of turning black.
 - The cartoon outline runs around fingers and other narrow parts instead of across them, and is thinner there, so that they stay apart.

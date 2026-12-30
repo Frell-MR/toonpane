@@ -119,7 +119,8 @@
       if (['mode', 'invert', 'ignoreFills'].includes(i.id))
         fits[i.id] = valid(i, p.fits?.[i.id]) ? p.fits[i.id] : i.value;
     }
-    for (const k of ['sensitivity', 'outlineExtra', 'size', ...COLOR_SLOTS]) auto[k] = p.auto?.[k] !== false;
+    for (const k of ['sensitivity', 'outlineExtra', 'magnetCount', 'size', ...COLOR_SLOTS])
+      auto[k] = p.auto?.[k] !== false;
     const steps = (list, masks, strokes) => {
       need(Array.isArray(list) && list.length <= 1000);
       return list.map(s => {

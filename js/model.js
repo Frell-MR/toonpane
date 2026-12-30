@@ -4,6 +4,7 @@
 // No page access (DOM), so it also runs in Node.js for the tests.
 (() => {
   'use strict';
+  const { placeMagnets } = Core;
 
   const ringArea = r => {
     let s = 0;
@@ -236,42 +237,59 @@
           base3.subtract(depth3 < o.baseHeight ? inlay(c, 1) : M(M(c.extrude(o.baseHeight + 2)).translate([0, 0, -1]))),
         );
       const inlays = new Map([...colored].sort((a, b) => a[0] - b[0]).map(([f, c]) => [f, inlay(c, 0)]));
+      let magnets = null;
       if (o.magnet > 0) {
         const r = o.magnet / 2 + 0.1,
           depth = Math.min(o.magnetThick + 0.1, o.baseHeight - 0.6);
-        if (depth < 0.4) notes.push('The base is too thin for a magnet pocket. It needs at least 1 mm.');
+        if (depth < 0.4) notes.push('The base is too thin for a magnet. Raise “Base” to at least 1 mm.');
         else {
           if (depth < o.magnetThick)
             notes.push(
-              `The magnet pocket is only ${+depth.toFixed(1)} mm deep, so the magnet sticks out. Add base layers to fit it flush.`,
+              `The magnet pocket is only ${+depth.toFixed(1)} mm deep, so the magnet sticks out. Set “Base” to ${Math.ceil((o.magnetThick + 0.7 - o.firstLayer) / o.layerHeight - 1e-6) + 1} layers to fit it flush.`,
             );
+          // Points all over the base, and those with enough base around them for a magnet
           const bb = base.bounds(),
-            fits = ([x, y]) => M(circle(r + 1.2, x, y).subtract(base)).area() < 0.01;
-          let spot = [(bb.min[0] + bb.max[0]) / 2, (bb.min[1] + bb.max[1]) / 2];
-          if (!fits(spot)) {
-            // look for the widest place of the base
-            let lo = 0,
-              hi = Math.max(bb.max[0] - bb.min[0], bb.max[1] - bb.min[1]) / 2,
-              core = null;
-            for (let i = 0; i < 14; i++) {
-              const t = (lo + hi) / 2,
-                c = offset(base, -t);
-              if (c.isEmpty()) hi = t;
-              else {
-                lo = t;
-                core = c;
+            inner = offset(base, -(r + 1.2)),
+            room = inner.toPolygons(),
+            rings = base.toPolygons(),
+            step = Math.max(0.5, Math.sqrt(base.area() / 2000)),
+            shape = [],
+            free = room.flatMap(ring => samplePoints(ring, 200));
+          for (let y = bb.min[1] + step / 2; y < bb.max[1]; y += step)
+            for (let x = bb.min[0] + step / 2; x < bb.max[0]; x += step)
+              if (contains(rings, x, y)) {
+                shape.push([x, y]);
+                if (contains(room, x, y)) free.push([x, y]);
               }
-            }
-            if (core) {
-              const k = split(core)[0].bounds();
-              spot = [(k.min[0] + k.max[0]) / 2, (k.min[1] + k.max[1]) / 2];
-            }
-          }
-          if (fits(spot)) {
-            const pocket = M(M(W.Manifold.cylinder(depth + 1, r, r, SEG)).translate([spot[0], spot[1], -1]));
+          magnets = placeMagnets(shape, free, (x, y) => contains(room, x, y), {
+            n: o.magnetCount,
+            d: o.magnet,
+            h: o.magnetThick,
+            grams: (base.area() * o.baseHeight + relief.area() * o.reliefHeight) * 0.00124,
+            apart: 2 * r + 2,
+          });
+          magnets.depth = depth;
+          const { spots, needed } = magnets,
+            wanted = o.magnetCount || Math.min(12, needed);
+          for (const [x, y] of spots) {
+            const pocket = M(M(W.Manifold.cylinder(depth + 1, r, r, SEG)).translate([x, y, -1]));
             base3 = M(base3.subtract(pocket));
             for (const [f, c] of inlays) inlays.set(f, M(c.subtract(pocket)));
-          } else notes.push('There is no room for the magnet in the base.');
+          }
+          if (!spots.length)
+            notes.push(
+              'There is no room for a magnet in the base. Choose a smaller “Magnet diameter” or a larger “Motif size, longest side”.',
+            );
+          else if (spots.length < wanted)
+            notes.push(
+              `Only ${spots.length === 1 ? '1 magnet fits' : spots.length + ' magnets fit'} into the base. ${needed > spots.length ? 'That may be too weak for this print. ' : ''}Try a smaller “Magnet diameter”, or a larger “Motif size, longest side”.`,
+            );
+          else if (needed > spots.length)
+            notes.push(
+              needed > 12
+                ? 'These magnets are too weak for this print. Choose a larger “Magnet diameter” or “Magnet thickness”.'
+                : `This print may slide down with ${spots.length === 1 ? '1 magnet' : spots.length + ' magnets'} of this size. Set “Number of magnets” to at least ${needed}, or choose a larger “Magnet diameter”.`,
+            );
         }
       }
       let relief3 = M(M(relief.extrude(o.reliefHeight)).translate([0, 0, o.baseHeight]));
@@ -305,6 +323,8 @@
         area: base.area(),
         inks: colored.size + 1, // filaments in each colored layer
         hang: hang && [hang.x, hang.y],
+        magnets: magnets?.spots || [],
+        magnet: magnets && { d: o.magnet, h: o.magnetThick, top: magnets.depth },
         notes,
       };
     } finally {

@@ -164,7 +164,9 @@ Areas in nearly the color of the base or the relief are printed with that filame
 - **Motif size** is chosen so that fine details can be printed, from 100 mm up to 200 mm for the whole print. Move the slider to choose your own size.
 - **Base** and **Relief** are set in layers. **Layer height** and **Initial layer height** must be the same as in your slicer.
 - **Hanging loop** adds a ring. **Balanced** puts it above the center of mass, so that the picture hangs straight.
-- **Magnet pocket on the back** needs a base that is about 0.7 mm thicker than the magnet. A note tells you if there is not enough room.
+- **Magnet pockets on the back** hold one large magnet or several small ones. Set the diameter and thickness of the magnets you have; ToonPane suggests how many you need and spreads them evenly. **Back** above the preview shows the pockets. The base must be about 0.7 mm thicker than the magnets.
+
+The suggested number is meant for usual neodymium magnets on a painted fridge, which is slippery and made of thin steel. If the print still slides, a thin layer of rubber or a dab of silicone on the back helps more than stronger magnets. Glue the magnets in flush with the back; which side faces out does not matter.
 
 The size of the finished print is shown below the preview, with the amount of filament.
 
@@ -201,7 +203,7 @@ These are starting points, not fixed rules. Layers are 0.2 mm high.
 | Base | 3 to 7 layers, white | 1 to 3 layers, clear or light | 7 to 10 layers | 5 to 7 layers |
 | Relief | 3 to 5 layers, black | 3 to 4 layers, black | 3 to 4 layers | 3 to 4 layers |
 | Size | Larger, so that a pen fits into the areas | As the window allows | As you like | As you like |
-| Extra | **Narrow means below** set to the width of your pen tip | **Hanging loop** | **Magnet pocket on the back**, or a round or rectangular **Shape** | **Number of filaments** at 3 or more |
+| Extra | **Narrow means below** set to the width of your pen tip | **Hanging loop** | **Magnet pockets on the back**, or a round or rectangular **Shape** | **Number of filaments** at 3 or more |
 
 A base of 1 to 3 layers bends easily. For large, thin prints, use a **Bridge width** of at least 5 mm.
 
