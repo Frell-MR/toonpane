@@ -46,6 +46,20 @@
         ),
         total = k.list.reduce((s, g) => s + (g ? g.n : 0), 0);
       main = maskOf(n, i => k.id[i] && k.list[k.id[i]].n >= (o.detailSize / 100) * total);
+      // Narrow parts that enclose an area, such as fingers, belong to the figure they are joined to; loose strokes do not
+      const toArea = distance(
+          maskOf(n, i => figure[i] && !m[i]),
+          w,
+          h,
+          1,
+        ),
+        joined = regions(
+          maskOf(n, i => main[i] || (figure[i] && toArea[i] <= (1.2 * stroke) ** 2)),
+          w,
+          h,
+          main,
+        );
+      main = maskOf(n, i => joined.id[i] && joined.list[joined.id[i]].max);
     }
     const wide = filled(m, w, h, Math.max(6, 2 * o.closeGaps) * ppm);
     let area = 0,

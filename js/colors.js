@@ -119,12 +119,17 @@
       const g = p.filament <= o.palette.length && areaAt(areas, w, h, p.x, p.y, ppm);
       if (g) filament[g.k - 1] = p.filament;
     }
-    // Points inside the areas in mm, for the 3D model
-    const fills = areas.list.map((g, k) => ({
-      filament: filament[k],
-      x: (g.x - (w - 1) / 2) / ppm,
-      y: ((h - 1) / 2 - g.y) / ppm,
-    }));
+    // Points inside the areas in mm, for the 3D model: the middle of each area and a grid
+    const fills = [],
+      add = (k, x, y) => fills.push({ filament: filament[k], x: (x - (w - 1) / 2) / ppm, y: ((h - 1) / 2 - y) / ppm }),
+      step = Math.max(1, Math.round(ppm * 0.8));
+    areas.list.forEach((g, k) => add(k, g.x, g.y));
+    if (filament.some(f => f > 1))
+      for (let y = step >> 1; y < h; y += step)
+        for (let x = step >> 1; x < w; x += step) {
+          const k = areas.id[y * w + x];
+          if (k) add(k - 1, x, y);
+        }
     return { filament, suggested, fills };
   }
 

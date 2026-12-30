@@ -81,7 +81,7 @@
   }
 
   /* W: loaded manifold library. o.margin: mm around the lines, or 'flush' for a base that ends exactly at the relief.
-   fills: { filament, x, y } for each enclosed area, with a point inside it in mm. Areas with filament 1 stay part of the base.
+   fills: { filament, x, y } for points inside the enclosed areas, in mm. Areas with filament 1 stay part of the base.
    o.colorHeight: how deep the colors reach into the base. Returns the parts as triangle meshes. */
   function buildParts(W, rings, o, fills = []) {
     const trash = new Set(),
@@ -98,18 +98,17 @@
     const colorShapes = (relief, base, fills) => {
       const shapes = new Map(),
         under = Math.max(0, Math.min(0.25, o.minLine / 2 - 0.1));
-      let left = fills.filter(f => f.filament > 1);
-      if (!left.length) return shapes;
+      if (!fills.some(f => f.filament > 1)) return shapes;
       for (const hole of split(M(fill(relief).subtract(relief)))) {
-        if (!left.length) break;
         const b = hole.bounds(),
           rings = hole.toPolygons(),
           inside = f =>
             f.x > b.min[0] && f.x < b.max[0] && f.y > b.min[1] && f.y < b.max[1] && contains(rings, f.x, f.y),
-          f = left.find(inside);
-        if (!f) continue;
-        left = left.filter(g => g !== f);
-        shapes.set(f.filament, [...(shapes.get(f.filament) || []), ...rings]);
+          votes = new Map();
+        // Thin lines can end differently here than in the picture, which joins or splits areas. So most points decide.
+        for (const f of fills) if (inside(f)) votes.set(f.filament, (votes.get(f.filament) || 0) + 1);
+        const [filament] = [...votes].sort((a, b) => b[1] - a[1])[0] || [1];
+        if (filament > 1) shapes.set(filament, [...(shapes.get(filament) || []), ...rings]);
       }
       let used = null;
       const put = (f, c) => {

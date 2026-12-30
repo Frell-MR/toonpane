@@ -98,7 +98,27 @@
           (depth[i] >= least && g[i] <= level + 0.35 * depth[i] + 0.4 * Math.max(0, depth[i] - 50)) ||
           g[i] <= level + 10,
       );
-    const seed = maskOf(n, i => sure[i] || near[i] - g[i] >= 1.2 * least),
+    // Between two darker lines lies a narrow fill, such as a finger, and not a stroke
+    const between = i => {
+      const x = i % w,
+        y = (i / w) | 0;
+      const line = (a, b) => {
+        for (let k = 1; k <= 2 * q; k++) {
+          const X = x + k * a,
+            Y = y + k * b;
+          if (X < 0 || Y < 0 || X >= w || Y >= h) return false;
+          if (sure[Y * w + X] && g[Y * w + X] < g[i] - 25) return true;
+        }
+        return false;
+      };
+      return (
+        (line(1, 0) && line(-1, 0)) ||
+        (line(0, 1) && line(0, -1)) ||
+        (line(1, 1) && line(-1, -1)) ||
+        (line(1, -1) && line(-1, 1))
+      );
+    };
+    const seed = maskOf(n, i => sure[i] || (near[i] - g[i] >= 1.2 * least && !between(i))),
       m = seed.slice();
     for (let p = w + 1; p < n - w - 1; p++)
       if (!seed[p] && depth[p] >= least / 2) {
@@ -205,6 +225,8 @@
       ),
       w = img.width,
       h = img.height;
+    // Light parts of the figure, such as fingers, belong to it as well
+    if (o.mode === 'lines' && o.ignoreFills) edgeOfFigure(img, m, w, h);
     removeSpecks(m, w, h, 1, w * h * 0.00012);
     if (o.mainOnly) dropSmallParts(m, w, h);
     let x0 = w,

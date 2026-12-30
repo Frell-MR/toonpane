@@ -355,6 +355,41 @@ const strokes = (rings, y) => {
   assert(row({}, 700)[0] > 50, 'a plain threshold fills the figure');
   assert.equal(row({ ignoreFills: true }, 700).length, 2, 'only the outline, no line along the shadow');
   assert.equal(row({ ignoreFills: true }, 350).length, 5, 'outline, eye and solid pupil');
+  // A narrow fill between two lines, such as a finger, is not a stroke
+  const finger = (width, shade) =>
+      paint((x, y) => {
+        const d = Math.hypot(x - 300, y - 450),
+          f = x > 500 && x < 760 ? Math.abs(y - 450) : 1e9;
+        if (f < width / 2) return shade;
+        if (f < width / 2 + 2) return 30;
+        return Math.abs(d - 230) < 2.5 ? 30 : d > 230 ? 255 : y > 500 ? 68 : shade;
+      }),
+    open = (width, shade) => {
+      const { m } = Core.detect(finger(width, shade), { ...O, sensitivity: null, ignoreFills: true });
+      return !m[450 * 900 + 650] && !!m[(450 + width / 2 + 1) * 900 + 650];
+    };
+  for (const width of [4, 6, 8]) assert(open(width, 197), `finger with ${width} px stays open`);
+  // A light part of the figure without dark lines still counts towards the motif, so it is not cut off
+  const pale = paint((x, y) =>
+    Math.hypot(x - 300, y - 450) < 230 ? 60 : x > 300 && x < 760 && Math.abs(y - 450) < 9 ? 215 : 255,
+  );
+  const box = Core.findMotif(pale, { ...O, sensitivity: null, ignoreFills: true });
+  assert((box.x + box.w) * 900 >= 758, 'pale finger belongs to the motif');
+  // The outline runs around a finger, not across it
+  {
+    const m = new Uint8Array(900 * 900);
+    for (let y = 0; y < 900; y++)
+      for (let x = 0; x < 900; x++) {
+        const d = Math.hypot(x - 300, y - 450),
+          f = Math.abs(y - 450),
+          arm = x > 500 && x < 760;
+        if (Math.abs(d - 230) < 4 && !(arm && f < 3)) m[y * 900 + x] = 1;
+        if (d > 226 && x > 500 && x < 768 && f < 6 && (f >= 3 || x >= 760)) m[y * 900 + x] = 1;
+      }
+    Core.addOutline(m, 900, 900, { ...OUT, size: 100, minLine: 0.5, outlineExtra: 1, fillNarrow: 0 }, 9);
+    assert(!m[450 * 900 + 540] && !m[450 * 900 + 650], 'finger stays open');
+    assert(m[438 * 900 + 650] && m[462 * 900 + 650], 'finger gets the outline');
+  }
   // Signature: outside goes, details inside stay
   const signed = image(
     900,
@@ -518,6 +553,24 @@ const strokes = (rings, y) => {
   );
 
   // Colored parts are watertight and do not overlap; together with the base they fill exactly the plate
+  // Several areas of the picture can end up in one gap of the model: most points decide, not the first one
+  {
+    const box = (r, up) =>
+        (up ? q => q : q => q.reverse())([
+          [-r, -r],
+          [r, -r],
+          [r, r],
+          [-r, r],
+        ]),
+      rings = [box(20, true), box(18, false)],
+      fills = [{ filament: 3, x: 1, y: 1 }];
+    for (let x = -15; x < 16; x += 5) fills.push({ filament: 4, x, y: 5 });
+    const o = { ...O, colorHeight: 0.4, palette: ['#ffffff', '#000000', '#ff0000', '#00ff00'] };
+    assert.deepEqual(
+      Core.buildParts(W, rings, o, fills).parts.map(p => p.filament),
+      [1, 2, 4],
+    );
+  }
   const inks = (c, o) => Core.buildParts(W, c.t.rings, { ...O, ...o }, c.fills),
     sum = p => p.parts.reduce((s, q) => s + q.volume, 0),
     plain = inks(four, { colorHeight: 0 });

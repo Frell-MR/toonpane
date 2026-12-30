@@ -44,7 +44,7 @@ Both keep a list of steps (`cuts`, `edits`) in picture coordinates. The lists ar
 
 ## Line detection
 
-**Dark lines.** For plain line art, a threshold is enough; Otsu's method chooses it. In colored pictures it would also turn dark fur or painted shadows black. `inkLines` therefore asks a different question: is this place darker than what lies on *both* of its sides? A line is, the edge of a shadow is not. `looksColored` decides when this mode is switched on ("Ignore dark fills and shadows").
+**Dark lines.** For plain line art, a threshold is enough; Otsu's method chooses it. In colored pictures it would also turn dark fur or painted shadows black. `inkLines` therefore asks a different question: is this place darker than what lies on *both* of its sides? A line is, the edge of a shadow is not. A narrow fill between two darker lines, such as a finger, is not a line either (`between`). `looksColored` decides when this mode is switched on ("Ignore dark fills and shadows").
 
 **Color areas.** Marks places where two colors meet. Shadow edges become lines as well, so "Dark lines" is the better choice as soon as a picture has drawn outlines.
 
@@ -56,6 +56,7 @@ The rules follow the usual look of cartoons:
 - It grows outwards only. Growing inwards would shrink the areas to color in.
 - The extra width is 1 % of the motif size, between 0.6 and 2 mm, until the user moves the slider.
 - Loose strokes, such as antennae, and extras below 5 % of the figure are not widened.
+- Narrow parts that enclose an area, such as fingers, count as part of the figure.
 - Slits below 1.2 mm are filled only where the outline touches them. Eyes and highlights stay open.
 
 ## Automatic values

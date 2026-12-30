@@ -2,6 +2,12 @@
 
 All versions so far are from December 2026.
 
+## 0.2.4
+- Fingers and other narrow areas between two lines stay open in colored pictures instead of turning black.
+- The cartoon outline runs around fingers and other narrow parts instead of across them.
+- Pale parts at the edge of a figure, such as fingertips, are no longer cut off.
+- In color prints with thin lines, areas could get the filament of a tiny neighbor in the 3D model. They now match the **Color** view.
+
 ## 0.2.3
 - The sample motifs are gone. ToonPane starts empty and waits for your picture.
 
