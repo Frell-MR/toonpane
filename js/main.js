@@ -1389,6 +1389,12 @@
       return false;
     }
     if (picture) URL.revokeObjectURL(picture.url);
+    else {
+      // The first picture: now there is something to show and to save
+      if (W) $('empty').textContent = 'Preparing preview …';
+      $('save-project').disabled = false;
+      for (const v of document.querySelectorAll('input[name=view]')) v.disabled = false;
+    }
     picture = { el, w, h, url, svg, blob };
     title = name;
     edits = [];
@@ -1422,6 +1428,10 @@
   };
   // Settings missing in the preset go back to automatic or default. Cutouts and erased parts of the picture stay.
   const usePreset = text => {
+    if (!picture) {
+      say('Choose a picture first, then load the preset.');
+      return false;
+    }
     try {
       const { settings: s, skipped } = Core.readPreset(text);
       items.forEach(restore);
@@ -1462,10 +1472,7 @@
       const text = await f.text();
       if (Core.isPreset(text)) return usePreset(text);
       const p = Core.readProject(text);
-      if (await load(new Blob([p.bytes], { type: p.type }), p.title, p.values.mode, p)) {
-        for (const b of $('samples').children) b.ariaPressed = 'false';
-        say('Project opened.');
-      }
+      if (await load(new Blob([p.bytes], { type: p.type }), p.title, p.values.mode, p)) say('Project opened.');
     } catch (e) {
       if (!e.shown) console.error(e);
       say(e.shown ? e.message : 'The project could not be opened.');
@@ -1475,25 +1482,8 @@
     if (!f) return;
     if (/json/.test(f.type) || /\.json$/i.test(f.name || '')) return openProject(f);
     if (f.type && !f.type.startsWith('image/')) return say('This is not a picture. Use PNG, JPG, WebP or SVG.');
-    if (await load(f, (f.name || '').replace(/\.[^.]+$/, '') || 'Relief picture'))
-      for (const b of $('samples').children) b.ariaPressed = 'false';
+    await load(f, (f.name || '').replace(/\.[^.]+$/, '') || 'Relief picture');
   };
-
-  $('samples').append(
-    ...SAMPLES.map(s => {
-      const blob = new Blob([s.svg], { type: 'image/svg+xml' }),
-        b = make(
-          'button',
-          { id: 'sample-' + s.name.split(/\W/)[0].toLowerCase(), ariaPressed: 'false' },
-          make('img', { src: URL.createObjectURL(blob), alt: '' }),
-          s.name,
-        );
-      b.addEventListener('click', async () => {
-        if (await load(blob, s.name, s.mode)) for (const x of $('samples').children) x.ariaPressed = String(x === b);
-      });
-      return b;
-    }),
-  );
 
   // ---------- Events ----------
 
@@ -1532,6 +1522,7 @@
       (k === 'y' || e.shiftKey ? redo : undo)();
     }
   });
+  $('start').addEventListener('click', () => $('file').click());
   $('file').addEventListener('change', e => {
     fromFile(e.target.files[0]);
     e.target.value = '';
@@ -1705,7 +1696,7 @@
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', refresh);
   $('version').textContent = `Version ${APP_VERSION}`;
   refresh();
-  $('samples').firstChild.click();
+  now = snapshot();
   loadManifold()
     .then(w => {
       W = w;

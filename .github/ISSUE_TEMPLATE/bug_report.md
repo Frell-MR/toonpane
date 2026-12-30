@@ -10,7 +10,7 @@ labels: bug
 Steps, and the settings you changed from their defaults.
 
 **Picture**
-Attach it only if you have the rights to it. Otherwise describe it or try to repeat the problem with a sample motif.
+Attach it only if you have the rights to it. Otherwise describe it or try to repeat the problem with a simple drawing of your own.
 
 **Your setup**
 - ToonPane version (shown below the settings):

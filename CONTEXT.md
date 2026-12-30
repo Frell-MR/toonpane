@@ -117,4 +117,4 @@ manifold-3d runs as WebAssembly, and JavaScript does not free its objects. In `b
 
 ## Why there are no modules and no CDN
 
-Browsers block ES modules on pages that are opened with a double click (`file://`). ToonPane should work that way, so the files are classic scripts and share a few global names. `index.html` loads them in order, and each file in `js/` takes the functions it needs from `Core` in its first lines, so it has to come after the files that provide them. The names: `Core`, `Viewer`, `OPTIONS`, `SAMPLES`, `loadManifold`. All libraries and fonts are included, so the app works offline and no other site learns about its visitors.
+Browsers block ES modules on pages that are opened with a double click (`file://`). ToonPane should work that way, so the files are classic scripts and share a few global names. `index.html` loads them in order, and each file in `js/` takes the functions it needs from `Core` in its first lines, so it has to come after the files that provide them. The names: `Core`, `Viewer`, `OPTIONS`, `loadManifold`. All libraries and fonts are included, so the app works offline and no other site learns about its visitors.

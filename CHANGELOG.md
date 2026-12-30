@@ -2,6 +2,9 @@
 
 All versions so far are from December 2026.
 
+## 0.2.3
+- The sample motifs are gone. ToonPane starts empty and waits for your picture.
+
 ## 0.2.2
 - **One 3MF for all slicers**: the same file opens in Bambu Studio, OrcaSlicer and PrusaSlicer, with all parts in one object and a filament for each. The setting "Save the 3MF for" is gone.
 

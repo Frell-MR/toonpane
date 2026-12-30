@@ -5,7 +5,7 @@
 <title>ToonPane</title>
 <meta name="description" content="Turns line art and clipart into 3D-printable cartoon reliefs for window pictures, wall art or coloring in. Runs in the browser and saves a 3MF with a separate part for each filament.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="style.css?v=0.2.2">
+<link rel="stylesheet" href="style.css?v=0.2.3">
 </head><body>
 <script>
 // On narrow screens the preview comes first, also in keyboard order.
@@ -15,7 +15,6 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
   <h1>ToonPane</h1>
   <p class="muted">Turns line art or clipart into a cartoon-style relief: hang it in a window, print it in your filament colors or color it in. Your picture stays on your device.</p>
   <label id="drop"><input type="file" id="file" accept=".json,image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/*"><b>Choose a picture</b><small>or drop or paste it here: PNG, JPG, WebP, SVG</small></label>
-  <div id="samples" role="group" aria-label="Sample motifs"></div>
   <div id="history" role="group" aria-label="History"><button id="undo" disabled title="Undo (Ctrl or Cmd + Z)">Undo</button><button id="redo" disabled title="Redo (Shift + Ctrl or Cmd + Z)">Redo</button></div>
   <div id="options"></div>
   <section><h2>Print</h2>
@@ -25,12 +24,12 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
     <details><summary>PrusaSlicer</summary><ol><li>Choose a printer with as many extruders or filaments as the file has. With a single one, PrusaSlicer prints everything in the same color.</li><li>Open the 3MF. The object holds the parts “Base” (extruder 1), “Relief” (extruder 2) and one part for each further color.</li><li>Set “Layer height” to <b class="lh"></b> and “First layer height” to <b class="fl"></b>, so that no filament change lands inside a layer.</li></ol></details>
   </section>
   <section><div class="row"><h2>Preset</h2><button type="button" class="help" id="help-preset" aria-label="Help: Preset" aria-expanded="false" data-tip="Your settings without the picture, to use them for similar pictures. “Copy preset” gives you a short text that you can keep in a note or send to others, “Save preset” a small file. Open the new picture first, then load the preset, because every new picture starts with its own size and sensitivity. Settings marked “auto” stay automatic. “Open preset” also takes the settings from a project file.">?</button></div><div class="pair"><button id="copy-preset">Copy preset</button><button id="paste-preset">Paste preset</button><button id="save-preset">Save preset</button><button id="open-preset">Open preset</button></div><textarea id="preset-text" rows="4" aria-label="Preset text" placeholder="Paste the preset here" spellcheck="false" hidden></textarea><input type="file" id="preset-file" accept=".json,application/json" hidden></section>
-  <section><div class="row"><h2>Project</h2><button type="button" class="help" id="help-project" aria-label="Help: Project" aria-expanded="false" data-tip="Saves your picture together with all settings, cutouts and erased parts in one file, so that you can continue later or on another device. The file contains the original picture, so share it only if you may share the picture.">?</button></div><div class="pair"><button id="save-project">Save project</button><button id="open-project">Open project</button></div><input type="file" id="project-file" accept=".json,application/json" hidden></section>
+  <section><div class="row"><h2>Project</h2><button type="button" class="help" id="help-project" aria-label="Help: Project" aria-expanded="false" data-tip="Saves your picture together with all settings, cutouts and erased parts in one file, so that you can continue later or on another device. The file contains the original picture, so share it only if you may share the picture.">?</button></div><div class="pair"><button id="save-project" disabled>Save project</button><button id="open-project">Open project</button></div><input type="file" id="project-file" accept=".json,application/json" hidden></section>
   <button id="reset">Reset all settings</button>
   <p class="muted"><span id="version"></span>. Free software under the <a href="LICENSE.txt" target="_blank" rel="noopener">AGPL-3.0 license</a>.</p>
 </aside>
 <main>
-  <div id="top"><div class="choice" role="radiogroup" aria-label="View"><label><input type="radio" name="view" id="v-cut" value="cut">Cut out</label><label><input type="radio" name="view" id="v-3d" value="3d" checked>3D</label><label><input type="radio" name="view" id="v-erase" value="erase">Erase</label><label><input type="radio" name="view" id="v-simple" value="simple">Simplify</label><label><input type="radio" name="view" id="v-color" value="color">Color</label></div>
+  <div id="top"><div class="choice" role="radiogroup" aria-label="View"><label><input type="radio" name="view" id="v-cut" value="cut" disabled>Cut out</label><label><input type="radio" name="view" id="v-3d" value="3d" checked>3D</label><label><input type="radio" name="view" id="v-erase" value="erase" disabled>Erase</label><label><input type="radio" name="view" id="v-simple" value="simple" disabled>Simplify</label><label><input type="radio" name="view" id="v-color" value="color" disabled>Color</label></div>
   <div id="angles"><button id="a-top">Top</button><button id="a-tilted">Tilted</button></div><button id="to-3d" hidden>Show 3D model</button></div>
   <div id="cutter" class="tools" hidden>
     <div class="choice" role="radiogroup" aria-label="Cutout tool"><label><input type="radio" name="cutter" id="c-magic" value="magic" checked>Magic lasso</label><label><input type="radio" name="cutter" id="c-lasso" value="lasso">Lasso</label><label><input type="radio" name="cutter" id="c-wand" value="wand">Wand</label><label><input type="radio" name="cutter" id="c-rub" value="rub">Eraser</label><label><input type="radio" name="cutter" id="c-back" value="back">Bring back</label></div>
@@ -59,7 +58,7 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
     <div class="tool-row"><button id="fewer" aria-label="One filament less">−</button><span id="filament-count" role="status"></span><button id="more" aria-label="One filament more">+</button></div>
     <span class="grow"></span><button id="unpaint" disabled>Automatic colors</button><button id="undo5" disabled>Undo</button>
   </div>
-  <div id="view"><canvas id="gl" tabindex="0" role="img" aria-label="3D preview, rotate with the mouse or the arrow keys"></canvas><canvas id="editor" hidden role="img" aria-label="Lines of the picture, tap or paint to erase"></canvas><div id="zoom" role="group" aria-label="Zoom" hidden><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-fit" title="Show the whole picture">100 %</button><button id="zoom-in" aria-label="Zoom in">+</button></div><div id="busy" role="status"><span></span></div><p id="empty">Preparing preview …</p></div>
+  <div id="view"><canvas id="gl" tabindex="0" role="img" aria-label="3D preview, rotate with the mouse or the arrow keys"></canvas><canvas id="editor" hidden role="img" aria-label="Lines of the picture, tap or paint to erase"></canvas><div id="zoom" role="group" aria-label="Zoom" hidden><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-fit" title="Show the whole picture">100 %</button><button id="zoom-in" aria-label="Zoom in">+</button></div><div id="busy" role="status"><span></span></div><div id="empty"><p>Your relief appears here</p><button id="start">Choose a picture</button></div></div>
   <ul id="notes" aria-live="polite"></ul>
   <div id="bar"><div><div id="dims">–</div><small id="info"></small></div><button id="save" disabled>Download 3MF</button><p id="status" role="status"></p></div>
 </main>
@@ -67,23 +66,22 @@ addEventListener('DOMContentLoaded', () => { const q = matchMedia('(max-width:76
 <div id="frame" hidden></div>
 <div id="tip" role="tooltip" hidden></div>
 <!-- Order matters: every file uses only what is loaded before it -->
-<script src="vendor/manifold.js?v=0.2.2"></script>
-<script src="js/version.js?v=0.2.2"></script>
-<script src="js/options.js?v=0.2.2"></script>
-<script src="js/samples.js?v=0.2.2"></script>
-<script src="js/raster.js?v=0.2.2"></script>
-<script src="js/erase.js?v=0.2.2"></script>
-<script src="js/figure.js?v=0.2.2"></script>
-<script src="js/cutout.js?v=0.2.2"></script>
-<script src="js/detect.js?v=0.2.2"></script>
-<script src="js/outline.js?v=0.2.2"></script>
-<script src="js/simplify.js?v=0.2.2"></script>
-<script src="js/smooth.js?v=0.2.2"></script>
-<script src="js/colors.js?v=0.2.2"></script>
-<script src="js/trace.js?v=0.2.2"></script>
-<script src="js/model.js?v=0.2.2"></script>
-<script src="js/export3mf.js?v=0.2.2"></script>
-<script src="js/project.js?v=0.2.2"></script>
-<script src="js/viewer.js?v=0.2.2"></script>
-<script src="js/main.js?v=0.2.2"></script>
+<script src="vendor/manifold.js?v=0.2.3"></script>
+<script src="js/version.js?v=0.2.3"></script>
+<script src="js/options.js?v=0.2.3"></script>
+<script src="js/raster.js?v=0.2.3"></script>
+<script src="js/erase.js?v=0.2.3"></script>
+<script src="js/figure.js?v=0.2.3"></script>
+<script src="js/cutout.js?v=0.2.3"></script>
+<script src="js/detect.js?v=0.2.3"></script>
+<script src="js/outline.js?v=0.2.3"></script>
+<script src="js/simplify.js?v=0.2.3"></script>
+<script src="js/smooth.js?v=0.2.3"></script>
+<script src="js/colors.js?v=0.2.3"></script>
+<script src="js/trace.js?v=0.2.3"></script>
+<script src="js/model.js?v=0.2.3"></script>
+<script src="js/export3mf.js?v=0.2.3"></script>
+<script src="js/project.js?v=0.2.3"></script>
+<script src="js/viewer.js?v=0.2.3"></script>
+<script src="js/main.js?v=0.2.3"></script>
 </body></html>

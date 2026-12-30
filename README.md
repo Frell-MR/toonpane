@@ -2,7 +2,7 @@
 
 Turn line art and clipart into 3D-printable cartoon reliefs: a flat base with raised lines. Hang the print in a window, use it as wall art, or color it in. With several filaments, the areas between the lines are printed in color as well.
 
-![ToonPane turning a snail drawing into a relief](docs/app.png)
+![ToonPane turning a drawing of a turtle into a relief](docs/app.png)
 
 **Live:** https://frell-mr.github.io/toonpane/ (planned, not online yet)
 
@@ -10,7 +10,7 @@ Everything runs in your browser. There is no installation and no server, and you
 
 ## Quick start
 
-1. Choose a picture (PNG, JPG, WebP or SVG), drop it on the page or paste it. You can also start with a sample motif.
+1. Choose a picture (PNG, JPG, WebP or SVG), drop it on the page or paste it.
 2. Check the lines in the 3D preview. If something is missing or too much turns black, adjust **Sensitivity** or switch **Line detection**.
 3. Open **Cut out** to clean up the picture itself, for example to remove its background, or **Erase** to remove single parts of the relief, such as a signature. Both are optional.
 4. For a print in color, raise **Number of filaments** and check the result in the **Color** view.
@@ -89,7 +89,6 @@ style.css           Styles, light and dark theme
 js/
   version.js        Version number
   options.js        Every setting: control, range, default, tooltip
-  samples.js        Sample motifs, drawn for this project
   raster.js         Distance maps, regions, thinning, minimum line width
   detect.js         Picture to line mask
   figure.js         Separates a figure from a busy background
@@ -177,7 +176,7 @@ The rest of the code was written for ToonPane. It uses these published methods:
 
 ## Pictures and copyright
 
-Use pictures you made yourself or have the rights to. The sample motifs were drawn for this project. Please do not add well-known film or comic characters to the repository, also not as test pictures.
+Use pictures you made yourself or have the rights to. The motifs in the user guide were drawn for this project. Please do not add well-known film or comic characters to the repository, also not as test pictures.
 
 ## License
 

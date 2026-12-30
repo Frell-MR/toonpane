@@ -25,7 +25,7 @@ This guide follows the way from a picture to a finished print. You need only ste
 
 Nothing you try can break anything: **Undo** goes back up to 100 steps for the current picture, and the small red arrow next to a changed setting resets only that one.
 
-![ToonPane with the sample motif Snail](app.png)
+![ToonPane with a drawing of a turtle](app.png)
 
 ## Which pictures work
 
@@ -88,7 +88,7 @@ Two hints for the magic lasso:
 ## 3. Check the lines
 
 - **Dark lines** uses the lines that are drawn in the picture. This is the right choice for almost everything with outlines.
-- **Color areas** draws a line wherever two colors meet. Use it for clipart without outlines, such as the sample motif Fish.
+- **Color areas** draws a line wherever two colors meet. Use it for clipart without outlines.
 - **Sensitivity** is chosen automatically. Raise it if faint lines are missing, lower it if areas fill up.
 - **Minimum line width** widens thin lines so that they can be printed. 0.8 mm suits a 0.4 mm nozzle.
 - **Outline around the figure** adds the bolder outer line that is typical for cartoons. The settings below it control its width and which gaps are closed.
@@ -99,7 +99,7 @@ Settings marked **auto** follow the picture until you move them. The red arrow m
 
 Use **Erase** to remove lines after the conversion. The view shows the detected lines on top of the faded picture.
 
-![The Erase view with the sample motif Fish](erase.png)
+![The Erase view with a cat and its ball](erase.png)
 
 - **Part** deletes a separate part with one tap, such as a signature, a bubble or an eye.
 - **Eraser** and **Lasso** remove what you paint over or circle.
