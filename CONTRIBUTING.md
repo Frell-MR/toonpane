@@ -27,7 +27,7 @@ ToonPane is licensed under `AGPL-3.0-only`. By contributing, you agree that your
 2. Put the change where it belongs: one file, one job. The list is in the README. Calculations stay free of page access.
 3. Run `node tests/core.test.cjs`. It takes about 20 seconds.
 4. Open the page and check a sample motif and a picture of your own in the 3D preview.
-5. If the 3MF changes, open it in Bambu Studio and check that both parts are listed with their filament.
+5. If the 3MF changes, open it in Bambu Studio and PrusaSlicer and check that one object lists all parts with their filament.
 6. Add a line to [CHANGELOG.md](CHANGELOG.md). If a decision or a trap changes, update CONTEXT.md in the same step.
 
 ### Adding a setting
@@ -54,7 +54,7 @@ Nothing updates by itself, and nothing has to: the included versions keep workin
 - **manifold-3d:** `npm view manifold-3d version` shows the newest one. `npm pack manifold-3d && tar xzf manifold-3d-*.tgz && node tools/pack-manifold.cjs package` packs it. Then change the version in the README, run the tests and compare a print file with the old version.
 - **Fonts:** replace them only if a glyph is missing or broken. They come from `@fontsource-variable/figtree` and `@fontsource-variable/grandstander`.
 - **GitHub Actions:** Dependabot opens a pull request.
-- **Bambu Studio:** after a larger update, check that a 3MF still opens as one object with one part per filament. The file relies on how Bambu Studio reads `Metadata/model_settings.config`.
+- **Bambu Studio, OrcaSlicer, PrusaSlicer:** after a larger update, check that a 3MF still opens as one object with one part per filament. The file relies on how each of them finds its model, see [CONTEXT.md](CONTEXT.md).
 
 ## Releasing a version
 

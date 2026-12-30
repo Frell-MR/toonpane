@@ -70,10 +70,14 @@ Settings that belong to a picture are listed in `PER_PICTURE` and are not stored
 
 ## 3MF: the traps
 
-- The file holds **one object with one part per filament**. The filament number of each part is stored as `extruder` in `Metadata/model_settings.config`, which is where Bambu Studio reads it.
+- The file holds **the model twice**, because the slicers keep parts together in different ways. Each slicer finds only its own copy:
+  - Bambu Studio and OrcaSlicer follow the link in `_rels/.rels` to `3D/parts.3dmodel`: one object made of components. The filament of each part is stored as `extruder` in `Metadata/model_settings.config`.
+  - PrusaSlicer reads every file that ends in `.model`, linked or not: `3D/3dmodel.model` with **one mesh** for the whole object. `Metadata/Slic3r_PE_model.config` lists which triangles belong to which part. It reads that list only if the model carries `slic3rpe:Version3mf`.
+- `parts.3dmodel` **must not end in `.model`**, otherwise PrusaSlicer loads it as well and shows the model a second time, in separate objects. `3dmodel.model` must not be linked, otherwise Bambu Studio loads it as well.
+- Without a linked `.model` file PrusaSlicer 2.9 ignores transforms. The position on the bed is therefore part of the coordinates in `3dmodel.model`.
+- One shared mesh for all slicers does not work: Bambu Studio reads `firstid` and `lastid`, but no longer splits the mesh by them.
 - **Do not add color resources** (`basematerials`). Bambu Studio then drops the assignment above and opens its color dialog.
 - Bambu Studio and OrcaSlicer add missing filaments when they open the file, but with colors of their own. That is why the part names contain the color.
-- PrusaSlicer splits an object made of components into separate objects and puts each on the bed. Its file therefore has **one mesh** for the whole object, and `Metadata/Slic3r_PE_model.config` lists which triangles belong to which part. PrusaSlicer reads that list only if the model carries `slic3rpe:Version3mf`.
 - Part names and numbers follow the list `parts` from `buildParts`. Preview and export work with any number of parts.
 - The mesh of every part must be watertight. The tests check that each edge has exactly one partner.
 

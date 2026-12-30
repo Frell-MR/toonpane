@@ -339,12 +339,3 @@ Thickness of your magnet. At least 0.6 mm of base stays above it, so thick magne
 
 - **Default:** 1 mm
 - **Values:** 0.5 to 5 mm
-
-## Slicer
-
-### Save the 3MF for
-
-The slicers read the parts and their filament numbers in different ways. Choose the one you use, so that all parts stay together in one object and each has its filament.
-
-- **Default:** Bambu Studio, Orca
-- **Values:** Bambu Studio, Orca, PrusaSlicer

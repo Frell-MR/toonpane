@@ -27,7 +27,7 @@ The [user guide](docs/guide.md) explains every step and tool with pictures, star
 
 ### Printing in PrusaSlicer
 
-Set **Save the 3MF for** to **PrusaSlicer** before you download. The file then opens as one object with one part per extruder. Choose a printer profile with as many extruders as the file has filaments.
+The same file opens as one object with one part per extruder. Choose a printer profile with as many extruders as the file has filaments.
 
 ## Features
 
@@ -79,7 +79,7 @@ Set **Save the 3MF for** to **PrusaSlicer** before you download. The file then o
 - Made for line art and clipart. Photos are planned for a later version.
 - An area has one color. Shades and patterns inside an area without a line around them become that color, too.
 - The 3MF holds filament numbers, not colors. Load filaments in the slicer to match the list in the app.
-- Files for PrusaSlicer were tested with version 2.7, files for Bambu Studio also in print with two filaments. Color prints with more filaments have not been tested on a printer yet.
+- The 3MF was opened with the command line versions of Bambu Studio 2.5, OrcaSlicer 2.5, PrusaSlicer 2.7 and 2.9, and printed with two filaments from Bambu Studio. Color prints with more filaments have not been tested on a printer yet.
 
 ## Project structure
 

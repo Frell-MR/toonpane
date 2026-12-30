@@ -85,6 +85,11 @@ section {
   padding: 18px 0;
   border-top: 2px solid var(--line);
 }
+summary {
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
 button {
   font:
     600 16px/1.2 Figtree,

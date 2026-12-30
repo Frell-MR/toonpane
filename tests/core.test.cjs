@@ -4,7 +4,8 @@
 const assert = require('node:assert'),
   fs = require('node:fs'),
   path = require('node:path'),
-  vm = require('node:vm');
+  vm = require('node:vm'),
+  zlib = require('node:zlib');
 // Same files in the same order as the page, without those that need the page itself
 const root = path.join(__dirname, '..'),
   page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -32,6 +33,18 @@ const watertight = ({ v, t }) => {
       e.add(k);
     }
   for (const k of e) assert(e.has(k.split('_').reverse().join('_')), 'open edge');
+};
+// Files in a ZIP as text
+const unzip = b => {
+  const files = {};
+  for (let p = 0; b.readUInt32LE(p) === 0x04034b50;) {
+    const size = b.readUInt32LE(p + 18),
+      start = p + 30 + b.readUInt16LE(p + 26),
+      data = b.subarray(start, start + size);
+    files[b.toString('utf8', p + 30, start)] = (b.readUInt16LE(p + 8) ? zlib.inflateRawSync(data) : data).toString();
+    p = start + size;
+  }
+  return files;
 };
 const ring = (cx, cy, r) => (x, y) => Math.abs(Math.hypot(x - cx, y - cy) - r) < 5;
 // Stroke widths along a horizontal cut
@@ -536,11 +549,37 @@ const strokes = (rings, y) => {
   const areasWith = closeInner => Core.traceLines(broken, { ...O, closeInner }).relief.areas.list.length;
   assert.deepEqual([0, 1.5, 3].map(areasWith), [1, 1, 2]);
 
-  // PrusaSlicer: one mesh, the list of parts covers all triangles
-  const prusa = Buffer.from(
-    await (await Core.make3mf(inks(four, { colorHeight: 0.4 }), 'A & B', 'prusa')).arrayBuffer(),
+  // One file for all slicers: linked components for Bambu Studio and OrcaSlicer, one unlinked mesh for PrusaSlicer
+  const colored = inks(four, { colorHeight: 0.4 }),
+    entries = unzip(Buffer.from(await (await Core.make3mf(colored, 'A & B')).arrayBuffer())),
+    linked = [...entries['_rels/.rels'].matchAll(/Target="\/([^"]+)"/g)].map(m => m[1]),
+    matches = (text, r) => [...text.matchAll(r)].length,
+    triangles = colored.parts.map(p => p.t.length / 3);
+  assert.deepEqual(linked, ['3D/parts.3dmodel']);
+  assert.deepEqual(
+    Object.keys(entries).filter(n => n.endsWith('.model')),
+    ['3D/3dmodel.model'],
+    'PrusaSlicer loads every .model file',
   );
-  assert(prusa.includes('Metadata/Slic3r_PE_model.config') && !prusa.includes('model_settings.config'));
+  assert.equal(matches(entries[linked[0]], /<component /g), 4);
+  assert.deepEqual(
+    [...entries['Metadata/model_settings.config'].matchAll(/<part.*?key="extruder" value="(\d)"/g)].map(m => +m[1]),
+    [1, 2, 3, 4],
+  );
+  const ranges = [
+    ...entries['Metadata/Slic3r_PE_model.config'].matchAll(
+      /firstid="(\d+)" lastid="(\d+)".*?key="extruder" value="(\d)"/g,
+    ),
+  ].map(m => m.slice(1).map(Number));
+  assert.deepEqual(
+    ranges.map(([a, b, f]) => [b - a + 1, f]),
+    triangles.map((n, i) => [n, i + 1]),
+  );
+  assert(ranges.every(([a], i) => a === (i ? ranges[i - 1][1] + 1 : 0)));
+  const joined = entries['3D/3dmodel.model'];
+  assert.equal(matches(joined, /<triangle /g), ranges.at(-1)[1] + 1, 'the list of parts covers all triangles');
+  assert(!/<item[^>]*transform/.test(joined), 'PrusaSlicer 2.9 ignores transforms here');
+  assert(Math.max(...[...joined.matchAll(/v\d="(\d+)"/g)].map(m => +m[1])) === matches(joined, /<vertex /g) - 1);
 
   // Cutting out: green shaded background, orange figure with a dark outline, red ball next to it
   const scene = { width: 300, height: 200, data: new Uint8ClampedArray(240000) },

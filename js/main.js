@@ -277,9 +277,6 @@
     $('filament-count').textContent = `${v.colors} filaments`;
     $('fewer').disabled = v.colors <= item.colors.min;
     $('more').disabled = v.colors >= item.colors.max;
-    $('steps-bambu').hidden = v.slicer !== 'bambu';
-    $('steps-prusa').hidden = v.slicer !== 'prusa';
-    $('steps-title').textContent = `Print in ${v.slicer === 'prusa' ? 'PrusaSlicer' : 'Bambu Studio'}`;
     $('filaments').hidden = v.colors < 3;
     $('filaments').replaceChildren(
       ...palette(v).map((c, i) => {
@@ -1155,8 +1152,8 @@
     return [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))];
   };
 
-  // Settings that change only the colors or the file: the lines and the size can stay
-  const NOT_TRACED = ['colors', 'colorMatch', 'colorLayers', 'slicer', 'color1', 'color2', ...SLOTS],
+  // Settings that change only the colors: the lines and the size can stay
+  const NOT_TRACED = ['colors', 'colorMatch', 'colorLayers', 'color1', 'color2', ...SLOTS],
     traceKey = () => {
       const v = values();
       for (const k of NOT_TRACED) delete v[k];
@@ -1507,7 +1504,6 @@
     if (id === 'colorMatch') matchChanged();
     refresh();
     remember();
-    if (id === 'slicer') return;
     // A new color for an area changes only its look and its name, all others can change which areas match
     if (!SLOTS.includes(id) || ownColors()) soon();
     else {
@@ -1620,7 +1616,7 @@
   };
   $('save').addEventListener('click', () => {
     finish();
-    if (model && canvasWorks) saveFile($('save'), '.3mf', () => Core.make3mf(model, title, get(item.slicer)));
+    if (model && canvasWorks) saveFile($('save'), '.3mf', () => Core.make3mf(model, title));
   });
   $('save-project').addEventListener('click', () => {
     if (picture)

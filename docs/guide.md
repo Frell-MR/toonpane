@@ -170,7 +170,7 @@ The size of the finished print is shown below the preview, with the amount of fi
 
 ## 8. Save and print
 
-**Download 3MF** saves one file with one part per filament: `Base` for filament 1, `Relief` for filament 2, and parts such as `Color 3 #E8452C` for the others. The setting **Save the 3MF for** decides which slicer the file is made for.
+**Download 3MF** saves one file with one part per filament: `Base` for filament 1, `Relief` for filament 2, and parts such as `Color 3 #E8452C` for the others. The same file works in Bambu Studio, OrcaSlicer and PrusaSlicer.
 
 The file holds filament numbers, not colors. The list below the settings shows which color belongs to which number, so that you can load the filaments in the same order.
 
@@ -185,10 +185,9 @@ The model lies flat on the print bed with the relief on top and needs no support
 
 ### PrusaSlicer
 
-1. Set **Save the 3MF for** to **PrusaSlicer** and download the file.
-2. Choose a printer with as many extruders or filaments as the file has. With a single one, everything is printed in the same color.
-3. Open the 3MF. The object holds all parts, each with its extruder number.
-4. Set the layer height and the first layer height to the values shown in the app, then slice.
+1. Choose a printer with as many extruders or filaments as the file has. With a single one, everything is printed in the same color.
+2. Open the 3MF. The object holds all parts, each with its extruder number.
+3. Set the layer height and the first layer height to the values shown in the app, then slice.
 
 Other slicers have not been tested; reports are welcome.
 
@@ -238,7 +237,7 @@ The file contains the original picture. Share it only if you may share the pictu
 | Fine details run together | Raise **Motif size**, or lower **Minimum line width** (not below 0.5 mm with a 0.4 mm nozzle) |
 | Two areas always get the same color | Raise **Close gaps in inner lines up to** |
 | An area has the wrong color | Choose a filament in **Color** and tap the area |
-| The slicer prints everything in one color | Choose a printer profile with several filaments, and check **Save the 3MF for** |
+| The slicer prints everything in one color | Choose a printer profile with several filaments |
 | Many tiny areas | **Simplify**, then **Merge** and **Apply to remaining** |
 | Bridges between parts are in the way | Turn off **Connect loose parts**, or erase the loose parts |
 | The picture hangs at an angle | Set **Loop position** to **Balanced** |

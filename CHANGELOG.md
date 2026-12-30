@@ -2,6 +2,9 @@
 
 All versions so far are from December 2026.
 
+## 0.2.2
+- **One 3MF for all slicers**: the same file opens in Bambu Studio, OrcaSlicer and PrusaSlicer, with all parts in one object and a filament for each. The setting "Save the 3MF for" is gone.
+
 ## 0.2.1
 - The color of a filament can be changed right in the **Color** view, and **+** selects the new filament.
 - With one more filament, all others keep their number, their areas and the colors you chose.

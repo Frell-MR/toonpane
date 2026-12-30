@@ -493,20 +493,4 @@ globalThis.OPTIONS = [
       },
     ],
   },
-  {
-    group: 'Slicer',
-    items: [
-      {
-        id: 'slicer',
-        type: 'choice',
-        label: 'Save the 3MF for',
-        value: 'bambu',
-        choices: [
-          ['bambu', 'Bambu Studio, Orca'],
-          ['prusa', 'PrusaSlicer'],
-        ],
-        tip: 'The slicers read the parts and their filament numbers in different ways. Choose the one you use, so that all parts stay together in one object and each has its filament.',
-      },
-    ],
-  },
 ];
