@@ -568,6 +568,14 @@ const strokes = (rings, y) => {
   ])
     assert(Math.abs(Core.pull(d, h) / f - 1) < 0.2, `pull ${d} × ${h}: ${Core.pull(d, h)}`);
   assert.equal(Core.magnetsNeeded(10, 10, 1), 1);
+  // The suggested base always holds the magnet, one layer less does not
+  for (const thick of [0.5, 1, 2, 3.3, 5])
+    for (const h of [0.08, 0.12, 0.2, 0.28])
+      for (const f of [0.12, 0.2, 0.28]) {
+        const n = Core.flushLayers(thick, h, f),
+          depth = n => f + (n - 1) * h - 0.6;
+        assert(depth(n) > thick + 0.099 && depth(n - 1) < thick + 0.1, `${thick} ${h} ${f}: ${n}`);
+      }
   assert(Core.magnetsNeeded(40, 6, 1) > Core.magnetsNeeded(40, 10, 1));
   {
     // A square plate of 160 mm: four magnets go to the middle of its quarters

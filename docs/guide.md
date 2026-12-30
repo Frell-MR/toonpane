@@ -164,7 +164,7 @@ Areas in nearly the color of the base or the relief are printed with that filame
 - **Motif size** is chosen so that fine details can be printed, from 100 mm up to 200 mm for the whole print. Move the slider to choose your own size.
 - **Base** and **Relief** are set in layers. **Layer height** and **Initial layer height** must be the same as in your slicer.
 - **Hanging loop** adds a ring. **Balanced** puts it above the center of mass, so that the picture hangs straight.
-- **Magnet pockets on the back** hold one large magnet or several small ones. Set the diameter and thickness of the magnets you have; ToonPane suggests how many you need and spreads them evenly. **Back** above the preview shows the pockets. The base must be about 0.7 mm thicker than the magnets.
+- **Magnet pockets on the back** hold one large magnet or several small ones. Set the diameter and thickness of the magnets you have; ToonPane suggests how many you need and spreads them evenly. **Back** above the preview shows the pockets. If the base is too thin for them, it gets more layers automatically, so that the magnets sit flush, and a message shows the new number. You can still set **Base** lower; the magnets then stick out a little. Switching the pockets off brings your number of layers back.
 
 The suggested number is meant for usual neodymium magnets on a painted fridge, which is slippery and made of thin steel. If the print still slides, a thin layer of rubber or a dab of silicone on the back helps more than stronger magnets. Glue the magnets in flush with the back; which side faces out does not matter.
 

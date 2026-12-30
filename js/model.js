@@ -4,7 +4,7 @@
 // No page access (DOM), so it also runs in Node.js for the tests.
 (() => {
   'use strict';
-  const { placeMagnets } = Core;
+  const { flushLayers, placeMagnets } = Core;
 
   const ringArea = r => {
     let s = 0;
@@ -245,7 +245,7 @@
         else {
           if (depth < o.magnetThick)
             notes.push(
-              `The magnet pocket is only ${+depth.toFixed(1)} mm deep, so the magnet sticks out. Set “Base” to ${Math.ceil((o.magnetThick + 0.7 - o.firstLayer) / o.layerHeight - 1e-6) + 1} layers to fit it flush.`,
+              `The magnet pocket is only ${+depth.toFixed(1)} mm deep, so the magnet sticks out. Set “Base” to ${flushLayers(o.magnetThick, o.layerHeight, o.firstLayer)} layers to fit it flush.`,
             );
           // Points all over the base, and those with enough base around them for a magnet
           const bb = base.bounds(),

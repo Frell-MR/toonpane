@@ -465,7 +465,7 @@ globalThis.OPTIONS = [
         type: 'check',
         label: 'Magnet pockets on the back',
         value: false,
-        tip: 'Adds round recesses in the back for gluing in magnets, one large one or several small ones. They are spread evenly, so that each carries a similar share of the print. The base needs at least 1 mm.',
+        tip: 'Adds round recesses in the back for gluing in magnets, one large one or several small ones. They are spread evenly, so that each carries a similar share of the print. If the base is too thin, it gets more layers until the magnets sit flush.',
       },
       {
         id: 'magnetSize',
@@ -489,7 +489,7 @@ globalThis.OPTIONS = [
         value: 1,
         unit: ' mm',
         when: o => o.magnet,
-        tip: 'Thickness of your magnets. At least 0.6 mm of base stays above it, so thick magnets need more base layers.',
+        tip: 'Thickness of your magnets. At least 0.6 mm of base stays above it, so the base gets more layers for thick magnets.',
       },
       {
         id: 'magnetCount',

@@ -130,6 +130,8 @@
         r.value = i.value;
         row.append(label, helpButton(i), grow, resetButton(i), make('output', { id: 'out-' + i.id }), r);
       }
+      if (i.id === 'baseLayers' || i.id === 'magnet')
+        row.append(make('p', { className: 'bubble', id: 'raised-' + i.id, hidden: true }));
       s.append(row);
     }
     $('options').append(s);
@@ -155,10 +157,31 @@
   const ownColors = () => get(item.colorMatch) === 'filaments',
     canFollow = i => i.id in auto && !(SLOTS.includes(i.id) && ownColors()),
     matchChanged = () => SLOTS.forEach(k => (auto[k] = !ownColors()));
-  const changed = i => (canFollow(i) ? !auto[i.id] : get(i) !== normal(i));
+  // Magnets raise the base until they sit flush. `from` is the number of layers before, 0 if the base is not raised;
+  // `own` is set when a thinner base is chosen while the magnets are on, and lasts until they are switched off.
+  let raised = { from: 0, to: 0, own: false };
+  const flush = () =>
+    get(item.magnet)
+      ? Math.min(
+          item.baseLayers.max,
+          Core.flushLayers(get(item.magnetThick), +get(item.layerHeight), +get(item.firstLayer)),
+        )
+      : 0;
+  const fitBase = () => {
+    const now = get(item.baseLayers),
+      from = raised.from && now === raised.to ? raised.from : now,
+      to = flush(),
+      own = raised.own && to > 0;
+    raised = to > from && !own ? { from, to, own } : { from: 0, to: 0, own };
+    set(item.baseLayers, raised.to || from);
+  };
+  // A saved base is used as it is, also if the magnets stick out of it
+  const keepBase = () => (raised = { from: 0, to: 0, own: get(item.baseLayers) < flush() });
+  const changed = i => (canFollow(i) ? !auto[i.id] : ((i.id === 'baseLayers' && raised.from) || get(i)) !== normal(i));
   const restore = i => {
     if (i.id === 'mode') auto.sensitivity = true;
     if (canFollow(i)) auto[i.id] = true;
+    if (i.id === 'baseLayers') raised = { from: 0, to: 0, own: false };
     set(i, normal(i));
     if (i.id === 'colorMatch') matchChanged();
   };
@@ -290,6 +313,7 @@
   };
 
   const refresh = () => {
+    fitBase();
     if (auto.outlineExtra) $('outlineExtra').value = Math.min(2, Math.max(0.6, $('size').value / 100));
     const v = values(),
       h = heights();
@@ -315,6 +339,11 @@
       $('out-' + i.id).textContent = t;
     }
     showPalette(v);
+    $('raised-baseLayers').hidden = $('raised-magnet').hidden = !raised.from;
+    if (raised.from) {
+      $('raised-baseLayers').textContent = `Raised from ${raised.from} to ${raised.to} layers to fit magnets flush.`;
+      $('raised-magnet').textContent = `Base raised to ${raised.to} layers to fit magnets flush.`;
+    }
     $('a-back').hidden = !v.magnet;
     for (const e of document.querySelectorAll('.lh')) e.textContent = mm(+v.layerHeight);
     for (const e of document.querySelectorAll('.fl')) e.textContent = mm(+v.firstLayer);
@@ -340,10 +369,10 @@
   // Only changed settings are stored, so new defaults reach everyone else
   const remember = () => {
     try {
-      const v = values();
+      const v = { ...values(), ...(raised.from && { baseLayers: raised.from }) };
       for (const i of items)
         if (PER_PICTURE.includes(i.id) || v[i.id] === i.value || (SLOTS.includes(i.id) && !ownColors())) delete v[i.id];
-      localStorage.setItem(KEY, JSON.stringify(v));
+      localStorage.setItem(KEY, JSON.stringify(raised.own ? { ...v, ownBase: true } : v));
     } catch {
       /* storage is blocked: settings last until the page closes */
     }
@@ -351,6 +380,7 @@
   try {
     const s = JSON.parse(localStorage.getItem(KEY)) || {};
     for (const i of items) if (i.id in s && !PER_PICTURE.includes(i.id)) set(i, s[i.id]);
+    raised.own = !!s.ownBase;
     matchChanged();
   } catch {
     /* storage is blocked or damaged: start with the defaults */
@@ -362,7 +392,7 @@
   let past = [],
     future = [],
     now = null;
-  const snapshot = () => ({ v: values(), auto: { ...auto }, fits: { ...fits }, edits, cuts, simple, paint });
+  const snapshot = () => ({ v: values(), auto: { ...auto }, fits: { ...fits }, edits, cuts, simple, paint, raised });
   const same = (a, b) =>
     a.edits === b.edits &&
     a.cuts === b.cuts &&
@@ -378,8 +408,8 @@
     $('redo').disabled = !future.length;
   };
   const commit = () => {
-    const s = snapshot();
     refresh();
+    const s = snapshot();
     remember();
     if (now && !same(now, s)) {
       past.push(now);
@@ -399,6 +429,7 @@
     cuts = now.cuts;
     simple = now.simple;
     paint = now.paint;
+    raised = now.raised;
     for (const i of items) set(i, now.v[i.id]);
     refresh();
     remember();
@@ -1156,7 +1187,7 @@
     return [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))];
   };
 
-  // Settings that change only the colors or the magnets: the lines and the size can stay
+  // Settings that change only the colors, the magnets or the height: the lines and the size can stay
   const NOT_TRACED = [
       'colors',
       'colorMatch',
@@ -1168,6 +1199,8 @@
       'magnetSize',
       'magnetThick',
       'magnetCount',
+      'baseLayers',
+      'reliefLayers',
     ],
     traceKey = () => {
       const v = values();
@@ -1433,6 +1466,7 @@
       paint = project.paint;
       edits = project.edits.map(withCanvas);
       for (const i of items) set(i, project.values[i.id]);
+      keepBase();
       remember();
     }
     past = [];
@@ -1458,6 +1492,7 @@
           if (i.id in auto) auto[i.id] = false;
           if (i.id === 'colorMatch') matchChanged();
         }
+      if ('baseLayers' in s) keepBase();
       $('preset-text').hidden = true;
       $('preset-text').value = '';
       commit();
@@ -1508,6 +1543,7 @@
     const id = e.target.name || e.target.id;
     if (id in auto) auto[id] = false;
     if (id === 'mode') auto.sensitivity = true;
+    if (id === 'baseLayers') keepBase();
     if (id === 'colorMatch') matchChanged();
     refresh();
     remember();

@@ -2,6 +2,9 @@
 
 All versions so far are from December 2026.
 
+## 0.2.6
+- The base gets more layers automatically when magnet pockets need them, with a message right at the setting. Switching the pockets off brings the old number back.
+
 ## 0.2.5
 - **Several magnets**: use one large magnet or up to 12 small ones. ToonPane suggests the number from the size of the magnets and the weight of the print, and spreads them evenly over the back.
 - A note appears if the magnets are too weak or do not fit.

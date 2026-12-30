@@ -78,6 +78,8 @@ Settings that belong to a picture are listed in `PER_PICTURE` and are not stored
 
 On its own (`magnetCount` 0) the app adds magnets, up to four, until no part of the base is farther than 60 mm plus two diameters from one. A number set by hand is kept; a note appears only if it is too low for the weight.
 
+`fitBase` in `main.js` raises **Base** until the magnets sit flush (`flushLayers`), shows a message at both settings and remembers the number from before, which returns when the pockets are switched off or the magnets get thinner. A thinner base chosen while the pockets are on is kept, and so is the base of a project or preset.
+
 ## 3MF: the traps
 
 - The file holds **the model twice**, because the slicers keep parts together in different ways. Each slicer finds only its own copy:

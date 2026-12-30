@@ -321,7 +321,7 @@ Inner diameter of the hanging loop. The ring around it is always 3 mm wide.
 
 ### Magnet pockets on the back
 
-Adds round recesses in the back for gluing in magnets, one large one or several small ones. They are spread evenly, so that each carries a similar share of the print. The base needs at least 1 mm.
+Adds round recesses in the back for gluing in magnets, one large one or several small ones. They are spread evenly, so that each carries a similar share of the print. If the base is too thin, it gets more layers until the magnets sit flush.
 
 - **Default:** off
 - **Values:** on, off
@@ -335,7 +335,7 @@ Diameter of your magnets. The pockets are made 0.2 mm wider so that the magnets 
 
 ### Magnet thickness
 
-Thickness of your magnets. At least 0.6 mm of base stays above it, so thick magnets need more base layers.
+Thickness of your magnets. At least 0.6 mm of base stays above it, so the base gets more layers for thick magnets.
 
 - **Default:** 1 mm
 - **Values:** 0.5 to 5 mm

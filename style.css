@@ -239,6 +239,29 @@ body.dragging #drop {
 .row .choice {
   flex: 0 0 100%;
 }
+.bubble {
+  position: relative;
+  flex: 0 0 100%;
+  margin: 4px 0 12px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.bubble[hidden] {
+  display: none;
+}
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 18px;
+  border: solid transparent;
+  border-width: 0 7px 7px;
+  border-bottom-color: var(--ink);
+}
 .help {
   position: relative;
   flex: none;

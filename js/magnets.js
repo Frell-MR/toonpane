@@ -100,6 +100,10 @@
     return { spots: best.spots, reach: best.reach };
   }
 
+  // Layers of the base that a magnet needs to sit flush, with 0.1 mm to spare and 0.6 mm of base above it
+  const flushLayers = (thick, layerHeight, firstLayer) =>
+    1 + Math.max(0, Math.ceil((thick + 0.7 - firstLayer) / layerHeight - 1e-6));
+
   /* n: number of magnets, 0 for automatic. Large prints get more than their weight needs, so that no corner is far from a
    magnet. Returns { spots, needed }. */
   function placeMagnets(shape, free, fits, { n, d, h, grams, apart }) {
@@ -112,5 +116,5 @@
     return { ...at, needed };
   }
 
-  Object.assign(Core, { magnetsNeeded, placeMagnets, pull });
+  Object.assign(Core, { flushLayers, magnetsNeeded, placeMagnets, pull });
 })();
