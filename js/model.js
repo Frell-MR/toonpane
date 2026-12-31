@@ -139,6 +139,7 @@
       return shapes;
     };
     try {
+      const raise = o.flat ? 0 : o.reliefHeight;
       let relief = M(M(CS.evenOdd(rings)).simplify(0.02));
       if (relief.isEmpty()) return null;
       let b = relief.bounds(),
@@ -189,54 +190,123 @@
       let hang = null;
       if (o.loop > 0) {
         const bb = base.bounds(),
-          r = o.loop / 2;
-        const place = x => {
-          const column = M(
-            base.intersect(
-              M(M(CS.square([0.4, bb.max[1] - bb.min[1] + 2], true)).translate([x, (bb.min[1] + bb.max[1]) / 2])),
-            ),
-          );
-          const y = (column.isEmpty() ? bb.max[1] : column.bounds().max[1]) + r - 0.5;
+          r = o.loop / 2,
+          high = bb.max[1] - bb.min[1];
+        // The part of the base in a narrow strip, across at height y or down at x
+        const strip = (w, h, x, y) => M(base.intersect(M(M(CS.square([w, h], true)).translate([x, y])))),
+          across = y => strip(bb.max[0] - bb.min[0] + 2, 0.4, (bb.min[0] + bb.max[0]) / 2, y),
+          down = x => strip(0.4, high + 2, x, (bb.min[1] + bb.max[1]) / 2);
+        const place = (holes, loose = false) => {
+          const all = d => M(CS.union(holes.map(([x, y]) => circle(r + d, x, y))));
           return {
-            x,
-            y,
-            loose: column.isEmpty(),
-            base: M(M(base.add(circle(r + 3, x, y))).subtract(circle(r, x, y))),
-            relief: M(relief.subtract(circle(r + 0.8, x, y))),
+            holes,
+            loose,
+            base: M(M(base.add(all(3))).subtract(all(0))),
+            relief: M(relief.subtract(all(0.8))),
           };
         };
-        // Hangs straight when the center of mass is right below the hole. The loop has mass too, so this takes a few rounds.
         const mass = p => {
           const a = moment(p.base),
             c = moment(p.relief),
-            m = a[0] * o.baseHeight + c[0] * o.reliefHeight;
-          return [1, 2].map(k => (a[k] * o.baseHeight + c[k] * o.reliefHeight) / m);
+            m = a[0] * o.baseHeight + c[0] * raise;
+          return [1, 2].map(k => (a[k] * o.baseHeight + c[k] * raise) / m);
         };
-        hang = place((bb.min[0] + bb.max[0]) / 2);
-        for (let n = 0; o.loopPlace === 'balanced' && n < 8; n++) {
-          const x = mass(hang)[0];
-          if (Math.abs(x - hang.x) < 0.01) break;
-          hang = place(x);
+        if (o.loopSet === 'sides') {
+          const middle = mass({ base, relief })[1],
+            level = y => {
+              const c = across(y);
+              if (c.isEmpty()) return null;
+              const e = c.bounds();
+              return { y, from: e.min[0], to: e.max[0] };
+            };
+          let at = null;
+          if (o.loopLevel)
+            at = level(Math.min(bb.max[1] - 0.3, Math.max(bb.min[1] + 0.3, bb.min[1] + (high * o.loopLevel) / 100)));
+          else {
+            // High up, so that the print cannot turn over, but where it is still wide, so that it does not swing
+            let best = -1;
+            for (let i = 0; i <= 40; i++) {
+              const l = level(middle + (bb.max[1] - 0.3 - middle) * (0.1 + (0.9 * i) / 40)),
+                score = l && (l.to - l.from) / (bb.max[0] - bb.min[0]) + (l.y - bb.min[1]) / high / 2;
+              if (l && score > best) [at, best] = [l, score];
+            }
+          }
+          if (at) {
+            hang = place([
+              [at.from - r + 0.5, at.y],
+              [at.to + r - 0.5, at.y],
+            ]);
+            hang.level = Math.round(((at.y - bb.min[1]) / high) * 100);
+            if (mass(hang)[1] > at.y - 2)
+              notes.push(
+                'The hanging loops sit lower than the center of mass, so the picture would turn over. Raise “Height of the loops”.',
+              );
+          } else notes.push('There is no base at this height. Choose another “Height of the loops”.');
+        } else {
+          // The lower loop sits right below the upper one, so that the next print does not pull this one askew
+          const line = x => {
+            const c = down(x),
+              e = c.isEmpty() ? bb : c.bounds(),
+              holes = [[x, e.max[1] + r - 0.5]];
+            if (o.loopSet === 'chain') holes.push([x, e.min[1] - r + 0.5]);
+            return place(holes, c.isEmpty());
+          };
+          // Hangs straight when the center of mass is right below the hole. The loops have mass too, so this takes a few rounds.
+          hang = line((bb.min[0] + bb.max[0]) / 2);
+          for (let n = 0; o.loopPlace === 'balanced' && n < 8; n++) {
+            const x = mass(hang)[0];
+            if (Math.abs(x - hang.holes[0][0]) < 0.01) break;
+            hang = line(x);
+          }
+          if (hang.loose)
+            notes.push('The hanging loop may not be firmly attached to the base. Try the other “Loop position”.');
+          else if (o.loopPlace === 'balanced' && mass(hang)[1] > hang.holes[0][1] - 2)
+            notes.push(
+              'The hanging loop sits lower than the center of mass, so the picture would turn over. Try the other “Loop position” or another “Shape”.',
+            );
         }
-        ({ base, relief } = hang);
-        if (hang.loose)
-          notes.push('The hanging loop may not be firmly attached to the base. Try the other “Loop position”.');
-        else if (o.loopPlace === 'balanced' && mass(hang)[1] > hang.y - 2)
-          notes.push(
-            'The hanging loop sits lower than the center of mass, so the picture would turn over. Try the other “Loop position” or another “Shape”.',
-          );
+        if (hang) ({ base, relief } = hang);
       }
 
       // Colored areas replace the top of the base, so the surface between the lines stays flat
-      const colored = o.colorHeight > 0 ? colorShapes(relief, base, fills) : new Map(),
-        depth3 = Math.min(o.colorHeight, o.baseHeight),
-        inlay = (c, over) => M(M(c.extrude(depth3 + over)).translate([0, 0, o.baseHeight - depth3]));
-      let base3 = M(base.extrude(o.baseHeight));
-      for (const c of colored.values())
-        base3 = M(
-          base3.subtract(depth3 < o.baseHeight ? inlay(c, 1) : M(M(c.extrude(o.baseHeight + 2)).translate([0, 0, -1]))),
-        );
-      const inlays = new Map([...colored].sort((a, b) => a[0] - b[0]).map(([f, c]) => [f, inlay(c, 0)]));
+      const back = o.backHeight || 0,
+        colored = o.colorHeight > 0 || back ? colorShapes(relief, base, fills) : new Map(),
+        depth = Math.min(o.colorHeight || 0, o.baseHeight);
+      // For a flat front and for the back: the lines lie in the surface as well, so the colors end at their edges
+      const clean = c => M(CS.nonZero(c.toPolygons().filter(r => Math.abs(ringArea(r)) > 0.02))),
+        surface = new Map();
+      if (o.flat || back) {
+        const lines = M(relief.intersect(base));
+        for (const [f, c] of colored) if (f !== 2) surface.set(f, clean(M(c.subtract(lines))));
+        surface.set(2, colored.has(2) ? M(lines.add(colored.get(2))) : lines);
+      }
+      // Slices of the base from bottom to top, each with the shapes that replace the base there
+      const front = o.flat ? surface : colored,
+        through = back > 0 && back + depth > o.baseHeight - 1e-6,
+        slices = (
+          through
+            ? [[0, o.baseHeight, surface]]
+            : [
+                [0, back, surface],
+                [back, o.baseHeight - depth, new Map()],
+                [o.baseHeight - depth, o.baseHeight, front],
+              ]
+        ).filter(([from, to]) => to - from > 1e-6);
+      const slab = (c, from, to) => M(M(c.extrude(to - from)).translate([0, 0, from])),
+        pile = list => (list.length === 1 ? list[0] : M(W.Manifold.union(list)));
+      const layers = new Map([[1, []]]);
+      for (const [from, to, shapes] of slices) {
+        let rest = base;
+        for (const [f, c] of shapes) {
+          layers.set(f, [...(layers.get(f) || []), slab(c, from, to)]);
+          rest = M(rest.subtract(c));
+        }
+        if (shapes.size) rest = clean(rest);
+        if (!rest.isEmpty()) layers.get(1).push(slab(rest, from, to));
+      }
+      let base3 = layers.get(1).length ? pile(layers.get(1)) : null;
+      layers.delete(1);
+      const inlays = new Map([...layers].sort((a, b) => a[0] - b[0]).map(([f, list]) => [f, pile(list)]));
       let magnets = null;
       if (o.magnet > 0) {
         const r = o.magnet / 2 + 0.1,
@@ -266,7 +336,7 @@
             n: o.magnetCount,
             d: o.magnet,
             h: o.magnetThick,
-            grams: (base.area() * o.baseHeight + relief.area() * o.reliefHeight) * 0.00124,
+            grams: (base.area() * o.baseHeight + relief.area() * raise) * 0.00124,
             apart: 2 * r + 2,
           });
           magnets.depth = depth;
@@ -274,7 +344,7 @@
             wanted = o.magnetCount || Math.min(12, needed);
           for (const [x, y] of spots) {
             const pocket = M(M(W.Manifold.cylinder(depth + 1, r, r, SEG)).translate([x, y, -1]));
-            base3 = M(base3.subtract(pocket));
+            if (base3) base3 = M(base3.subtract(pocket));
             for (const [f, c] of inlays) inlays.set(f, M(c.subtract(pocket)));
           }
           if (!spots.length)
@@ -293,12 +363,12 @@
             );
         }
       }
-      let relief3 = M(M(relief.extrude(o.reliefHeight)).translate([0, 0, o.baseHeight]));
-      if (inlays.has(2)) relief3 = M(relief3.add(inlays.get(2)));
+      let relief3 = raise ? slab(relief, o.baseHeight, o.baseHeight + raise) : null;
+      if (inlays.has(2)) relief3 = relief3 ? M(relief3.add(inlays.get(2))) : inlays.get(2);
       inlays.delete(2);
       for (const [f, c] of inlays) if (c.isEmpty()) inlays.delete(f);
       for (const n of [base3, relief3, ...inlays.values()])
-        if (n.status() !== 'NoError') throw new Error('Mesh error: ' + n.status());
+        if (n && n.status() !== 'NoError') throw new Error('Mesh error: ' + n.status());
       const mesh = n => {
         const g = n.getMesh(),
           k = g.numProp,
@@ -309,7 +379,7 @@
       b = base.bounds();
       // Every part becomes its own entry with its own filament in the slicer; preview and export follow the list
       const parts = [
-        { name: 'Base', filament: 1, ...mesh(base3) },
+        ...(base3 && !base3.isEmpty() ? [{ name: 'Base', filament: 1, ...mesh(base3) }] : []),
         { name: 'Relief', filament: 2, ...mesh(relief3) },
         ...[...inlays].map(([f, c]) => ({
           name: `Color ${f}${o.palette?.[f - 1] ? ' ' + o.palette[f - 1].toUpperCase() : ''}`,
@@ -319,11 +389,17 @@
       ];
       return {
         parts,
-        size: [b.max[0] - b.min[0], b.max[1] - b.min[1], o.baseHeight + o.reliefHeight],
+        size: [b.max[0] - b.min[0], b.max[1] - b.min[1], o.baseHeight + raise],
         center: [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2],
         area: base.area(),
-        inks: colored.size + 1, // filaments in each colored layer
-        hang: hang && [hang.x, hang.y],
+        // Filaments in each colored layer: below raised lines, and where the lines lie in the surface
+        inks: depth ? colored.size + 1 : 1,
+        surfaceInks: surface.size + 1,
+        through,
+        facedown: !!o.flat, // the 3MF lies on its front, so that the print bed makes it smooth
+        hang: hang && hang.holes[0],
+        loops: hang ? hang.holes : [],
+        loopLevel: hang?.level || 0,
         magnets: magnets?.spots || [],
         magnet: magnets && { d: o.magnet, h: o.magnetThick, top: magnets.depth },
         notes,

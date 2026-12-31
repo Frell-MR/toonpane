@@ -163,7 +163,9 @@ Areas in nearly the color of the base or the relief are printed with that filame
 - **Connect loose parts** adds bridges to the base, so that separate parts such as bubbles stay attached.
 - **Motif size** is chosen so that fine details can be printed, from 100 mm up to 200 mm for the whole print. Move the slider to choose your own size.
 - **Base** and **Relief** are set in layers. **Layer height** and **Initial layer height** must be the same as in your slicer.
-- **Hanging loop** adds a ring. **Balanced** puts it above the center of mass, so that the picture hangs straight.
+- **Smooth front** puts the lines flat into the surface instead of raising them. The file then lies on its front: the print bed makes the picture smooth, or gives it the texture of your plate. **Relief** has no effect then.
+- **Picture on both sides** prints the mirrored picture on the back as well, for prints that hang freely. Lines and colors on the back are always flat, so no supports are needed. Text reads backwards there. **Color depth** sets how deep both pictures go. **Back** above the preview shows the other side.
+- **Hanging loop** adds rings. **Top** is for a single print, **Top and bottom** joins several prints one below the other, and **Left and right** strings them side by side as a garland. **Balanced** puts the loops in line with the center of mass, so that the picture hangs straight. For an even garland, set the same **Height of the loops** for all prints.
 - **Magnet pockets on the back** hold one large magnet or several small ones. Set the diameter and thickness of the magnets you have; ToonPane suggests how many you need and spreads them evenly. **Back** above the preview shows the pockets. If the base is too thin for them, it gets more layers automatically, so that the magnets sit flush, and a message shows the new number. You can still set **Base** lower; the magnets then stick out a little. Switching the pockets off brings your number of layers back.
 
 The suggested number is meant for usual neodymium magnets on a painted fridge, which is slippery and made of thin steel. If the print still slides, a thin layer of rubber or a dab of silicone on the back helps more than stronger magnets. Glue the magnets in flush with the back; which side faces out does not matter.
@@ -188,9 +190,9 @@ For this, ToonPane sends the 3MF to Prusa; your picture stays on your device. If
 1. Open the 3MF. The note "The 3mf is not from Bambu Lab, load geometry data and color data only." is normal.
 2. Under **Objects** you see the parts. Missing filaments are added with colors of the slicer's choice; set them to the colors shown in the app, or give each part the filament you want.
 3. Set **Layer height** and **Initial layer height** to the values shown in the app.
-4. Slice, and check the filament changes in the preview. With two filaments there is only one, between base and relief.
+4. Slice, and check the filament changes in the preview. With two filaments and raised lines there is only one, between base and relief.
 
-The model lies flat on the print bed with the relief on top and needs no supports.
+The model lies flat on the print bed and needs no supports. The relief is on top; with **Smooth front**, the picture faces the bed.
 
 ### PrusaSlicer
 
@@ -210,7 +212,7 @@ These are starting points, not fixed rules. Layers are 0.2 mm high.
 | Base | 3 to 7 layers, white | 1 to 3 layers, clear or light | 7 to 10 layers | 5 to 7 layers |
 | Relief | 3 to 5 layers, black | 3 to 4 layers, black | 3 to 4 layers | 3 to 4 layers |
 | Size | Larger, so that a pen fits into the areas | As the window allows | As you like | As you like |
-| Extra | **Narrow means below** set to the width of your pen tip | **Hanging loop** | **Magnet pockets on the back**, or a round or rectangular **Shape** | **Number of filaments** at 3 or more |
+| Extra | **Narrow means below** set to the width of your pen tip | **Hanging loop**, **Picture on both sides** | **Magnet pockets on the back**, or a round or rectangular **Shape** | **Number of filaments** at 3 or more |
 
 A base of 1 to 3 layers bends easily. For large, thin prints, use a **Bridge width** of at least 5 mm.
 

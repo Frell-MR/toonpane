@@ -171,8 +171,15 @@
     ];
   }
 
+  // Turns the model over, so that its front lies on the print bed
+  const turn = ({ parts, center: [x, y], size }) => ({
+    parts: parts.map(p => ({ ...p, v: p.v.map((c, i) => [-c, c, size[2] - c][i % 3]) })),
+    center: [-x, y],
+  });
+
   const make3mf = (model, title) => {
     const n = esc(title);
+    if (model.facedown) model = turn(model);
     return zip([['[Content_Types].xml', TYPES], ['_rels/.rels', RELS], ...asParts(model, n), ...asMesh(model, n)]);
   };
 

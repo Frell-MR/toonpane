@@ -2,6 +2,11 @@
 
 All versions so far are from December 2026.
 
+## 0.3.0
+- **Picture on both sides**: the mirrored picture is printed on the back as well, for pictures that hang freely in a window. No supports are needed.
+- **Smooth front**: the lines lie flat in the surface instead of being raised. The file lies on its front, so that the print bed makes the picture smooth.
+- **Hanging loops for several prints**: "Top and bottom" joins prints one below the other, "Left and right" strings them together as a garland. The height of the side loops is chosen automatically and can be changed.
+
 ## 0.2.8
 - **PrusaSlicer** and **EasyPrint** below the preview open the model directly in the slicer, without a download. For this, the 3MF is sent to Prusa; your picture stays on your device.
 - The 3D preview no longer cuts off wide models in the tilted view.

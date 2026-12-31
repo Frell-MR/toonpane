@@ -103,6 +103,19 @@ In the model, colors replace the top layers of the base. The lower layers stay i
 
 `closeInside` splits areas that are connected only through a gap. It is off by default, because it also divides areas at places that are narrow on purpose.
 
+## Front and back
+
+`buildParts` cuts the base into slices from bottom to top: the back picture, a plain core and the front picture. Each slice has a map of shapes that replace the base there. If both pictures together are as deep as the base, one slice goes all the way through.
+
+- Below **raised** lines (`colored`), colors reach a little under the lines. Where the lines lie **flat in the surface** (`surface`), they are a shape like the colors, and the colors end at their edges.
+- The back always gets flat lines. Raised lines on both sides would need supports.
+- The back shows the same shapes as the front. Seen from behind, they are mirrored, and they have to be, because both sides share one contour. Text therefore reads backwards.
+- With **Smooth front**, `make3mf` turns the model over (`facedown`), so that the bed makes the picture smooth. Parts, preview and notes stay face up. `heights` in `main.js` counts the first layer to the side that is printed first.
+
+## Hanging loops
+
+The upper loop sits right above the center of mass. In a chain, the lower loop sits right below the upper one, so that the weight of the next print pulls straight down. For a garland, both loops have the same height; the automatic choice looks above the center of mass for a place that is wide and high, so that the print neither turns over nor swings much.
+
 ## Smoothing lines
 
 `smooth.js` thins the lines to their center (Zhang-Suen), drops short side branches, joins the two straightest branches at each junction, smooths every path and draws it again with its own width. The smoothing is a local quadratic regression along the line, the idea behind PAEK (Bodansky et al. 2002) in cartography; a plain average would shrink curves. Smoothing the edges instead, as Potrace does, hardly changes jags that are wider than the line, and blurring the picture breaks thin lines. Solid areas get a smooth edge.

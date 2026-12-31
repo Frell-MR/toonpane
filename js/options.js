@@ -36,8 +36,8 @@ globalThis.OPTIONS = [
         max: 30,
         step: 1,
         value: 2,
-        when: o => o.colors > 2,
-        tip: 'How many layers of the base are printed in color, counted from its top. More layers cover better and glow more evenly in a window, but every layer needs its own filament changes. At the number of base layers or above, the color goes all the way through. The total height stays the same.',
+        when: o => o.colors > 2 || o.flat || o.bothSides,
+        tip: 'How many layers of the base are printed in color, counted from its top, and from the back for a picture on both sides. The lines go equally deep where they lie flat in the surface. More layers cover better and glow more evenly in a window, but every layer needs its own filament changes. At the number of base layers or above, the color goes all the way through. The total height stays the same.',
       },
       {
         id: 'color1',
@@ -384,6 +384,25 @@ globalThis.OPTIONS = [
     ],
   },
   {
+    group: 'Front and back',
+    items: [
+      {
+        id: 'flat',
+        type: 'check',
+        label: 'Smooth front',
+        value: false,
+        tip: 'Puts the lines flat into the surface instead of raising them. The file lies on its front, so that the print bed makes the picture smooth or gives it the texture of the plate. Off raises the lines, which helps when coloring in.',
+      },
+      {
+        id: 'bothSides',
+        type: 'check',
+        label: 'Picture on both sides',
+        value: false,
+        tip: 'Prints the mirrored picture on the back as well, for a picture that hangs freely in a window. On the back, lines and colors always lie flat in the surface, so no supports are needed. Text reads backwards there. “Color depth” sets how deep both pictures go; magnet pockets leave holes in the back one.',
+      },
+    ],
+  },
+  {
     group: 'Height in layers',
     items: [
       {
@@ -404,6 +423,7 @@ globalThis.OPTIONS = [
         max: 15,
         step: 1,
         value: 4,
+        when: o => !o.flat,
         tip: 'Number of layers of the raised lines. 3 to 5 layers are a good start, also to guide a pen when coloring in. All lines have the same height, so one filament change is enough.',
       },
       {
@@ -434,7 +454,32 @@ globalThis.OPTIONS = [
         type: 'check',
         label: 'Hanging loop',
         value: false,
-        tip: 'Adds a ring at the top of the base for a ribbon, a hook or a key ring.',
+        tip: 'Adds rings to the base for a ribbon, a hook or a key ring: one at the top, or two to join several prints.',
+      },
+      {
+        id: 'loopSet',
+        type: 'choice',
+        label: 'Where',
+        value: 'top',
+        choices: [
+          ['top', 'Top'],
+          ['chain', 'Top and bottom'],
+          ['sides', 'Left and right'],
+        ],
+        when: o => o.loop,
+        tip: '“Top” hangs a single print. “Top and bottom” joins several prints one below the other: tie the lower loop of one to the upper loop of the next. “Left and right” strings them side by side, like a garland of pennants.',
+      },
+      {
+        id: 'loopLevel',
+        type: 'range',
+        label: 'Height of the loops',
+        min: 5,
+        max: 100,
+        step: 1,
+        value: 75,
+        unit: '%',
+        when: o => o.loop && o.loopSet === 'sides',
+        tip: 'How high the two loops sit, from the bottom to the top of the base. Automatic: high enough that the print does not turn over, and where it is wide. For an even garland, set the same value for all prints.',
       },
       {
         id: 'loopPlace',
@@ -445,7 +490,7 @@ globalThis.OPTIONS = [
           ['balanced', 'Balanced'],
           ['center', 'Centered'],
         ],
-        when: o => o.loop,
+        when: o => o.loop && o.loopSet !== 'sides',
         tip: '“Balanced” puts the loop right above the center of mass of base and relief, so that the picture hangs straight. “Centered” puts it in the middle of the width; an uneven motif then hangs at an angle.',
       },
       {
@@ -458,7 +503,7 @@ globalThis.OPTIONS = [
         value: 4,
         unit: ' mm',
         when: o => o.loop,
-        tip: 'Inner diameter of the hanging loop. The ring around it is always 3 mm wide.',
+        tip: 'Inner diameter of the hanging loops. The ring around each is always 3 mm wide.',
       },
       {
         id: 'magnet',

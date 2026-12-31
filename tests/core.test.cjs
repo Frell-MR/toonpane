@@ -129,6 +129,7 @@ const strokes = (rings, y) => {
         sensitivity: true,
         outlineExtra: false,
         magnetCount: true,
+        loopLevel: true,
         size: false,
         ...Object.fromEntries(Core.COLOR_SLOTS.map(k => [k, k !== 'color4'])),
       },
@@ -219,7 +220,7 @@ const strokes = (rings, y) => {
   // Preset: only settings chosen by hand, also after a notes app changed the quotes, and from a project file
   const preset = Core.writePreset(state),
     wanted = { ...state.values };
-  for (const k of ['sensitivity', 'magnetCount', 'invert', ...Core.COLOR_SLOTS.filter(k => state.auto[k])])
+  for (const k of ['sensitivity', 'magnetCount', 'loopLevel', 'invert', ...Core.COLOR_SLOTS.filter(k => state.auto[k])])
     delete wanted[k];
   if (state.values.ignoreFills === state.fits.ignoreFills) delete wanted.ignoreFills;
   assert(Core.isPreset(preset) && !Core.isPreset(text) && preset.length < 1500);
@@ -320,6 +321,18 @@ const strokes = (rings, y) => {
     const m = build(heavy, { ...O, loop: 4, ...more });
     assert(Math.abs(massX(m) - m.hang[0]) < 0.05, `hangs straight ${massX(m)} ${m.hang[0]}`);
   }
+  // Two loops: one below the other through the center of mass, or side by side at the same height above it
+  for (const more of [{}, { shape: 'rectangle' }, { margin: 'flush' }]) {
+    const chain = build(heavy, { ...O, loop: 4, loopSet: 'chain', ...more }),
+      [up, low] = chain.loops;
+    assert(up[0] === low[0] && up[1] > low[1] && Math.abs(massX(chain) - up[0]) < 0.05, 'chain hangs straight');
+    const sides = build(heavy, { ...O, loop: 4, loopSet: 'sides', ...more }),
+      [left, right] = sides.loops;
+    assert(left[1] === right[1] && right[0] - left[0] > 40 && !sides.notes.some(n => n.includes('turn over')));
+    for (const m of [chain, sides]) m.parts.forEach(watertight);
+  }
+  const lowSides = build(heavy, { ...O, loop: 4, loopSet: 'sides', loopLevel: 5 });
+  assert(lowSides.notes.some(n => n.includes('turn over')) && Math.abs(lowSides.loopLevel - 5) <= 1);
   const skew = build(heavy, { ...O, loop: 4, loopPlace: 'center' });
   assert(Math.abs(massX(skew) - skew.hang[0]) > 5, 'centered loop is not balanced here');
 
@@ -712,6 +725,71 @@ const strokes = (rings, y) => {
         Math.min(...z) >= 2 - colorHeight - 1e-5 && Math.max(...k.parts[2].v.filter((_, i) => i % 3 === 2)) <= 2 + 1e-5,
       );
     }
+  // Smooth front and picture on both sides: nothing stands out, no overlaps or holes, the same picture on both faces
+  const span = p => {
+      const z = p.v.filter((_, i) => i % 3 === 2);
+      return [Math.min(...z), Math.max(...z)].map(v => +v.toFixed(3));
+    },
+    // Area of a part that lies in the plane z
+    face = (p, z) => {
+      let a = 0;
+      for (let i = 0; i < p.t.length; i += 3) {
+        const [q, r, s] = [0, 1, 2].map(k => p.v.subarray(3 * p.t[i + k], 3 * p.t[i + k] + 3));
+        if ([q, r, s].every(v => Math.abs(v[2] - z) < 1e-5))
+          a += Math.abs((r[0] - q[0]) * (s[1] - q[1]) - (s[0] - q[0]) * (r[1] - q[1])) / 2;
+      }
+      return a;
+    };
+  for (const more of [{}, { margin: 'flush' }, { loop: 4, loopSet: 'chain' }, { colorHeight: 1, backHeight: 1 }]) {
+    const o = { colorHeight: 0.4, backHeight: 0.4, palette: FOUR, ...more },
+      flat = inks(four, { ...o, flat: true }),
+      raised = inks(four, o),
+      front = inks(four, { ...o, flat: true, backHeight: 0 });
+    for (const k of [flat, raised, front]) k.parts.forEach(watertight);
+    assert.equal(flat.size[2], 2);
+    assert.equal(raised.size[2], 3);
+    assert(Math.abs(sum(flat) - flat.area * 2) < 0.5, 'the parts fill the whole plate');
+    assert(Math.abs(sum(front) - front.area * 2) < 0.5);
+    for (const n of [1, 2, 3]) {
+      assert.deepEqual(span(flat.parts[n]), [0, 2]);
+      assert(face(flat.parts[n], 0) > 50, 'visible on the back');
+      assert(Math.abs(face(flat.parts[n], 0) - face(flat.parts[n], 2)) < 0.1, 'same picture on both sides');
+      assert(Math.abs(face(raised.parts[n], 0) - face(flat.parts[n], 0)) < 0.1);
+      assert.deepEqual(span(front.parts[n]), [2 - o.colorHeight, 2]);
+    }
+    assert.equal(flat.through, o.colorHeight === 1);
+  }
+  // Two filaments are enough, and a front of one layer may replace the whole base
+  const two2 = build(two, { ...O, flat: true, colorHeight: 0.4 });
+  assert.deepEqual(
+    two2.parts.map(p => [p.filament, ...span(p)]),
+    [
+      [1, 0, 2],
+      [2, 1.6, 2],
+    ],
+  );
+  build(two, { ...O, flat: true, baseHeight: 0.2, colorHeight: 0.2 }).parts.forEach(watertight);
+  // The file lies on its front: turned over, not mirrored
+  {
+    const files = unzip(Buffer.from(await (await Core.make3mf(two2, 'Flat')).arrayBuffer())),
+      relief = files['3D/parts.3dmodel'].split('<object ')[2],
+      points = [...relief.matchAll(/<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"/g)].map(m => m.slice(1).map(Number)),
+      tris = [...relief.matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"/g)].map(m => m.slice(1).map(Number)),
+      volume = tris.reduce((s, t) => {
+        const [a, b, c] = t.map(i => points[i]);
+        return (
+          s +
+          (a[0] * (b[1] * c[2] - b[2] * c[1]) +
+            a[1] * (b[2] * c[0] - b[0] * c[2]) +
+            a[2] * (b[0] * c[1] - b[1] * c[0])) /
+            6
+        );
+      }, 0);
+    assert.deepEqual([Math.min(...points.map(p => p[2])), Math.max(...points.map(p => p[2]))], [0, 0.4]);
+    assert(Math.abs(volume - two2.parts[1].volume) < 0.5, 'faces still point outwards');
+    assert(Math.abs(points[0][0] + two2.parts[1].v[0]) < 1e-3 && Math.abs(points[0][1] - two2.parts[1].v[1]) < 1e-3);
+  }
+
   const dark = inks(colorBy({}, [[2, 250, 250]]), { colorHeight: 0.4 });
   dark.parts.forEach(watertight);
   assert(dark.parts[1].volume > plain.parts[1].volume + 500, 'dark areas belong to the relief');

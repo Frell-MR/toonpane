@@ -22,7 +22,7 @@ How many filaments your printer can use for one print. 2 gives a base and raised
 
 ### Color depth
 
-How many layers of the base are printed in color, counted from its top. More layers cover better and glow more evenly in a window, but every layer needs its own filament changes. At the number of base layers or above, the color goes all the way through. The total height stays the same.
+How many layers of the base are printed in color, counted from its top, and from the back for a picture on both sides. The lines go equally deep where they lie flat in the surface. More layers cover better and glow more evenly in a window, but every layer needs its own filament changes. At the number of base layers or above, the color goes all the way through. The total height stays the same.
 
 - **Default:** 2 layers
 - **Values:** 1 to 30 layers
@@ -266,6 +266,22 @@ Width of the bridges between separate parts. Wider bridges break less easily. Us
 - **Default:** 4 mm
 - **Values:** 2 to 15 mm
 
+## Front and back
+
+### Smooth front
+
+Puts the lines flat into the surface instead of raising them. The file lies on its front, so that the print bed makes the picture smooth or gives it the texture of the plate. Off raises the lines, which helps when coloring in.
+
+- **Default:** off
+- **Values:** on, off
+
+### Picture on both sides
+
+Prints the mirrored picture on the back as well, for a picture that hangs freely in a window. On the back, lines and colors always lie flat in the surface, so no supports are needed. Text reads backwards there. “Color depth” sets how deep both pictures go; magnet pockets leave holes in the back one.
+
+- **Default:** off
+- **Values:** on, off
+
 ## Height in layers
 
 ### Base
@@ -300,10 +316,24 @@ Must match “Initial layer height” in your slicer. It is the height of the fi
 
 ### Hanging loop
 
-Adds a ring at the top of the base for a ribbon, a hook or a key ring.
+Adds rings to the base for a ribbon, a hook or a key ring: one at the top, or two to join several prints.
 
 - **Default:** off
 - **Values:** on, off
+
+### Where
+
+“Top” hangs a single print. “Top and bottom” joins several prints one below the other: tie the lower loop of one to the upper loop of the next. “Left and right” strings them side by side, like a garland of pennants.
+
+- **Default:** Top
+- **Values:** Top, Top and bottom, Left and right
+
+### Height of the loops
+
+How high the two loops sit, from the bottom to the top of the base. Automatic: high enough that the print does not turn over, and where it is wide. For an even garland, set the same value for all prints.
+
+- **Default:** 75%
+- **Values:** 5 to 100%
 
 ### Loop position
 
@@ -314,7 +344,7 @@ Adds a ring at the top of the base for a ribbon, a hook or a key ring.
 
 ### Hole diameter
 
-Inner diameter of the hanging loop. The ring around it is always 3 mm wide.
+Inner diameter of the hanging loops. The ring around each is always 3 mm wide.
 
 - **Default:** 4 mm
 - **Values:** 2 to 10 mm

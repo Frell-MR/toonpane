@@ -65,7 +65,10 @@ The buttons **PrusaSlicer** and **EasyPrint** below the preview skip the downloa
 - Bridges hold separate parts together
 - The motif size is chosen from the finest details, normally 100 mm and up to 200 mm overall
 - Base and relief height are set in layers, from a one-layer sheet to a sturdy plate
-- Optional hanging loop above the center of mass, and pockets for one large or several small magnets, spread evenly
+- Lines raised or flat in the surface; a flat front is printed face down on the bed
+- Picture on one side, or mirrored on the back as well for prints that hang freely in a window
+- Optional hanging loop above the center of mass, or two loops to join prints in a row or a garland
+- Optional pockets for one large or several small magnets, spread evenly
 
 ### Working with it
 - 3D preview with rotation and zoom

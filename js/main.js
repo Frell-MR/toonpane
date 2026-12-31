@@ -18,6 +18,7 @@
     'evenLight',
     'outlineExtra',
     'magnetCount',
+    'loopLevel',
     'size',
     'simplify',
     'smooth',
@@ -28,6 +29,7 @@
       sensitivity: true,
       outlineExtra: true,
       magnetCount: true,
+      loopLevel: true,
       size: true,
       ...Object.fromEntries(SLOTS.map(k => [k, true])),
     };
@@ -245,10 +247,15 @@
       f = +$('firstLayer').value,
       base = +$('baseLayers').value,
       colored = +$('colorLayers').value,
-      baseHeight = +(f + (base - 1) * h).toFixed(3);
+      stack = n => +(f + (n - 1) * h).toFixed(3), // from the print bed
+      baseHeight = stack(base),
+      flat = $('flat').checked,
+      // A flat front is printed first, so there the first layer is one of the colored ones
+      depth = onBed => (colored >= base ? baseHeight : onBed ? stack(colored) : +(colored * h).toFixed(3));
     return {
       baseHeight,
-      colorHeight: colored < base ? +(colored * h).toFixed(3) : baseHeight,
+      colorHeight: depth(flat),
+      backHeight: $('bothSides').checked ? depth(!flat) : 0,
       reliefHeight: +($('reliefLayers').value * h).toFixed(3),
     };
   };
@@ -343,7 +350,7 @@
       $('raised-baseLayers').textContent = `Raised from ${raised.from} to ${raised.to} layers${why}`;
       $('raised-magnet').textContent = `Base raised to ${raised.to} layers${why}`;
     }
-    $('a-back').hidden = !v.magnet;
+    $('a-back').hidden = !v.magnet && !v.bothSides;
     for (const e of document.querySelectorAll('.lh')) e.textContent = mm(+v.layerHeight);
     for (const e of document.querySelectorAll('.fl')) e.textContent = mm(+v.firstLayer);
     if (viewer) {
@@ -362,6 +369,7 @@
       loop: v.loop ? v.loopHole : 0,
       magnet: v.magnet ? v.magnetSize : 0,
       magnetCount: auto.magnetCount ? 0 : v.magnetCount,
+      loopLevel: auto.loopLevel ? 0 : v.loopLevel,
       mostLayers: item.baseLayers.max,
       palette: palette(v),
     };
@@ -1209,6 +1217,8 @@
       'magnetCount',
       'baseLayers',
       'reliefLayers',
+      'flat',
+      'bothSides',
     ],
     traceKey = () => {
       const v = values();
@@ -1308,18 +1318,20 @@
       model = k;
       viewer?.setModel(k);
       if (auto.magnetCount) $('magnetCount').value = k?.magnets.length || 1;
+      if (auto.loopLevel && k?.loopLevel) $('loopLevel').value = k.loopLevel;
       if (k) {
         notes.unshift(...k.notes);
         if (Math.max(k.size[0], k.size[1]) > 250)
           notes.push('Larger than 250 mm. This barely fits or does not fit on a 256 mm build plate.');
         $('dims').textContent = `${Math.round(k.size[0])} × ${Math.round(k.size[1])} × ${mm(k.size[2])}`;
         const g = k.parts.map(p => Math.ceil(p.volume * 0.00124)),
-          n = k.inks;
-        // Every colored layer uses all its filaments, then comes the relief
-        const layers = Math.min(o.colorLayers, o.baseLayers);
+          layers = Math.min(o.colorLayers, o.baseLayers);
+        // Every colored layer uses all its filaments. Raised lines come last and need one more change.
+        const surfaces = k.through ? o.baseLayers : layers * (o.flat + o.bothSides),
+          changes = surfaces * (k.surfaceInks - 1) + (o.flat ? 0 : 1 + (k.through ? 0 : layers * (k.inks - 1)));
         $('info').textContent =
-          n > 1
-            ? `Solid PLA: up to ${g.reduce((a, b) => a + b)} g in ${g.length} filaments. About ${layers * (n - 1) + 1} filament changes`
+          changes > 1
+            ? `Solid PLA: up to ${g.reduce((a, b) => a + b)} g in ${g.length} filaments. About ${changes} filament changes`
             : `Solid PLA: up to ${g[0]} g for the base and ${g[1]} g for the relief`;
         const m = k.magnets.length;
         if (m) $('info').textContent += `. ${m} ${m === 1 ? 'magnet' : 'magnets'}, ${o.magnet} × ${o.magnetThick} mm`;
