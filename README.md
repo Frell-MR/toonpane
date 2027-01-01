@@ -11,8 +11,8 @@ Everything runs in your browser. There is no installation, and your pictures nev
 ## Quick start
 
 1. Choose a picture (PNG, JPG, WebP or SVG), drop it on the page or paste it.
-2. Check the lines in the 3D preview. If something is missing or too much turns black, adjust **Sensitivity** or switch **Line detection**.
-3. Open **Cut out** to clean up the picture itself, for example to remove its background, or **Erase** to remove single parts of the relief, such as a signature. Both are optional.
+2. The picture opens in **Cut out**. Clean it up if needed, for example remove its background.
+3. Click **Show 3D model** and check the lines. If something is missing or too much turns black, adjust **Sensitivity** or switch **Line detection**. **Erase** removes single parts of the relief, such as a signature.
 4. For a print in color, raise **Number of filaments** and check the result in the **Color** view.
 5. Set the base shape, the size and the number of layers.
 6. Click **Download 3MF** and open the file in your slicer, or open it directly in **PrusaSlicer** or **EasyPrint** with one click.

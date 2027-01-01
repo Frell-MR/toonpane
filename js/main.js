@@ -1410,10 +1410,18 @@
     cancelAnimationFrame(busy.frame);
     clearTimeout(busy.next);
     busy.next = 0;
-    calculate();
+    // Whatever goes wrong, the sign must not turn forever
+    let failed = false;
+    try {
+      calculate();
+    } catch (e) {
+      failed = true;
+      console.error(e);
+      say(`The preview could not be updated (${e.message}). Please reload the page.`);
+    }
     // A short pause, so that the check mark does not flash while a slider is still moving
     busy.end = setTimeout(() => {
-      const seen = performance.now() - busy.from > SHOW + 150,
+      const seen = !failed && performance.now() - busy.from > SHOW + 150,
         b = $('busy');
       busy.from = 0;
       b.className = seen ? 'done' : '';
@@ -1533,6 +1541,11 @@
     now = snapshot();
     historyButtons();
     refresh();
+    // A new picture is cleaned up first; a project was already
+    if (!project) {
+      $('v-cut').click();
+      drawCutout(); // the click does nothing if this view was already open
+    }
     compute();
     return true;
   };

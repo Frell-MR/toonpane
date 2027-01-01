@@ -136,7 +136,7 @@ It runs before the minimum width and the outline, so the outline follows the smo
 
 ## Busy sign
 
-The calculation runs on the page's own thread. `compute` only asks for it; `finish` runs it once the browser had a chance to paint, so several requests become one calculation. The sign uses only opacity and transform animations, because those keep running while the page is blocked.
+The calculation runs on the page's own thread. `compute` only asks for it; `finish` runs it once the browser had a chance to paint, so several requests become one calculation. `finish` also catches every error, because the sign would otherwise turn forever. The sign uses only opacity and transform animations, because those keep running while the page is blocked.
 
 ## Project files
 

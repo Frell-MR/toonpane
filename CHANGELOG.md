@@ -1,6 +1,10 @@
 # Changelog
 
-Versions up to 0.2.8 are from December 2026, 0.3.0 is from January 2027.
+Versions up to 0.2.8 are from December 2026, newer ones from January 2027.
+
+## 0.3.1
+- A new picture opens in **Cut out**, so that you can clean it up first. **Show 3D model** takes you to the preview. Projects keep the current view.
+- If the preview cannot be updated, a message says why. Before, "Updating preview" could stay forever.
 
 ## 0.3.0
 - **Picture on both sides**: the mirrored picture is printed on the back as well, for pictures that hang freely in a window. No supports are needed.

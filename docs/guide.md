@@ -19,7 +19,7 @@ This guide follows the way from a picture to a finished print. You need only ste
 
 ## In short
 
-1. Drop a picture on the page. A few seconds later you see the 3D model.
+1. Drop a picture on the page. It opens in **Cut out**, where you can remove its background. Then click **Show 3D model**.
 2. Read the notes at the bottom of the preview. Underlined words take you to the setting or view that helps.
 3. Click **Download 3MF**, open the file in your slicer and give `Base` and `Relief` a filament each.
 
@@ -41,7 +41,7 @@ At least 1000 pixels on the longer side give smooth lines. SVG files are always 
 
 ## 1. Load a picture
 
-Choose a file, drop it on the page, or paste it from the clipboard. The picture is processed on your device and is never uploaded. The 3D model appears with settings chosen for this picture.
+Choose a file, drop it on the page, or paste it from the clipboard. The picture is processed on your device and is never uploaded. It opens in **Cut out**, while the 3D model is calculated with settings chosen for this picture. **Show 3D model** takes you there.
 
 **In the 3D preview:** drag to rotate, use the mouse wheel or two fingers to zoom, or use the arrow keys and **+** and **−**. **Top** and **Tilted** jump to fixed views.
 
