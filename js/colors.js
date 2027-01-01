@@ -22,6 +22,37 @@
   };
   const far = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 
+  /* What counts as white in the picture, or null if white is white. Warmly lit pictures have a cream-colored shirt where a
+   white one is meant, which is then closer to the skin than to white. The brightest spots show the tint. */
+  function whitePoint(img) {
+    const light = new Uint32Array(766),
+      n = img.data.length / 4,
+      sum = i => img.data[i] + img.data[i + 1] + img.data[i + 2];
+    for (let i = 0; i < 4 * n; i += 4) light[sum(i)]++;
+    let limit = 765;
+    for (let s = 0; limit > 0 && (s += light[limit]) < n * 0.02;) limit--;
+    const mean = [0, 0, 0];
+    let count = 0;
+    for (let i = 0; i < 4 * n; i += 4)
+      if (sum(i) >= limit) {
+        count++;
+        for (let c = 0; c < 3; c++) mean[c] += img.data[i + c];
+      }
+    const rgb = mean.map(v => v / count),
+      [l, a, b] = toLab(rgb),
+      tint = Math.hypot(a, b);
+    return l > 0.85 && tint > 0.012 && tint < 0.045 ? rgb : null;
+  }
+  const linear = v => (v <= 10.31 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4),
+    untint = (rgb, white) =>
+      rgb.map((v, i) => {
+        const x = Math.min(1, linear(v) / linear(white[i]));
+        return 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+      });
+
+  // Whether two colors are clearly different, not only light and shadow
+  const unlike = (a, b) => far(toLab(a), toLab(b)) > 0.12 ** 2;
+
   // Color of every area in the picture: the median of its pixels, so that specks and soft edges do not count
   function areaColors(img, { areas, w, pad }) {
     const n = areas.list.length,
@@ -45,12 +76,13 @@
     );
   }
 
-  const SAME = 0.03 ** 2; // differences that are hard to see
+  const SAME = 0.03 ** 2, // differences that are hard to see
+    NEAR_WHITE = 0.08 ** 2; // the tint of a picture is only an estimate
 
   /* Groups the colors of the areas into at most `free` new ones. Colors close to a fixed one (base, relief) use that one.
    Ward's method: always join the two groups where it changes the picture least. The new groups are numbered so that one more
    filament only splits a group and all others keep their number. */
-  function groupColors(colors, sizes, fixed, free) {
+  function groupColors(colors, sizes, fixed, free, limit = [SAME, SAME]) {
     const groups = fixed.map(rgb => ({ rgb, lab: toLab(rgb), weight: Infinity, members: [] }));
     const join = (a, b) => {
       if (a.weight < Infinity) {
@@ -65,7 +97,7 @@
     const order = colors.map((_, k) => k).sort((a, b) => sizes[b] - sizes[a]);
     for (const k of order) {
       const one = { rgb: colors[k], lab: toLab(colors[k]), weight: Math.sqrt(sizes[k]), members: [k] },
-        near = groups.find(g => far(g.lab, one.lab) < SAME);
+        near = groups.find((g, i) => far(g.lab, one.lab) < (limit[i] ?? SAME));
       if (near) join(near, one);
       else groups.push(one);
     }
@@ -84,6 +116,16 @@
       return gone;
     };
     while (groups.length > fixed.length + free) joinClosest();
+    // Small areas were joined early, perhaps with a neighbor color that went another way: each takes the closest group now
+    const fresh = groups.slice(fixed.length),
+      moved = fresh.map(() => []);
+    for (const g of fresh)
+      for (const k of g.members) {
+        const lab = toLab(colors[k]),
+          d = fresh.map(f => far(f.lab, lab));
+        moved[d.indexOf(Math.min(...d))].push(k);
+      }
+    if (moved.every(m => m.length)) fresh.forEach((g, i) => (g.members = moved[i]));
     // Joining goes on to the end to find the order: what would disappear last comes first
     const result = groups.map(g => ({ ...g, members: [...g.members] })),
       place = new Map(groups.map((g, i) => [g, i])),
@@ -101,8 +143,10 @@
       filament = new Uint8Array(n).fill(1);
     let suggested = [];
     if (n && o.palette.length > 2) {
-      const colors = areaColors(img, relief),
-        palette = o.palette.map(toRgb);
+      const palette = o.palette.map(toRgb),
+        white = o.white,
+        colors = areaColors(img, relief).map(c => (white ? untint(c, white) : c)),
+        light = palette.slice(0, 2).map(c => (white && Math.min(...c) > 235 ? NEAR_WHITE : SAME));
       if (o.colorMatch === 'filaments') {
         const labs = palette.map(toLab);
         colors.forEach((c, k) => {
@@ -116,6 +160,7 @@
           areas.list.map(g => g.n),
           palette.slice(0, 2),
           palette.length - 2,
+          light,
         );
         groups.forEach((g, i) => {
           for (const k of g.members) filament[k] = i + 1;
@@ -141,5 +186,5 @@
     return { filament, suggested, fills };
   }
 
-  Object.assign(Core, { colorAreas });
+  Object.assign(Core, { colorAreas, whitePoint, unlike });
 })();

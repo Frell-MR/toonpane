@@ -1,11 +1,15 @@
 # Changelog
 
-All versions so far are from December 2026.
+Versions up to 0.2.8 are from December 2026, 0.3.0 is from January 2027.
 
 ## 0.3.0
 - **Picture on both sides**: the mirrored picture is printed on the back as well, for pictures that hang freely in a window. No supports are needed.
 - **Smooth front**: the lines lie flat in the surface instead of being raised. The file lies on its front, so that the print bed makes the picture smooth.
 - **Hanging loops for several prints**: "Top and bottom" joins prints one below the other, "Left and right" strings them together as a garland. The height of the side loops is chosen automatically and can be changed.
+- **Move loop** slides each loop along the edge of the print. By default, the loops sit where the center of mass puts them, and a note says if the picture would hang at an angle. This replaces "Loop position".
+- **Bookmark**: a thin, narrow strip below the motif goes between the pages.
+- **Better colors in tinted pictures**: a cream-colored shirt in warm light counts as white and is no longer mixed up with the skin.
+- In color prints, a small gap in a line between clearly different colors, such as tongue and face, is closed automatically.
 
 ## 0.2.8
 - **PrusaSlicer** and **EasyPrint** below the preview open the model directly in the slicer, without a download. For this, the 3MF is sent to Prusa; your picture stays on your device.

@@ -95,6 +95,7 @@
     const fill = c => M(CS.nonZero(c.toPolygons().filter(r => ringArea(r) > 0.5)));
     const offset = (c, d) => (d ? M(c.offset(d, 'Round', 2, SEG)) : c);
     const split = c => c.decompose().map(M);
+    const clean = c => M(CS.nonZero(c.toPolygons().filter(r => Math.abs(ringArea(r)) > 0.02)));
     // One flat shape per filament, without overlaps. They reach a little under the lines, so that no base color shows at the edges.
     const colorShapes = (relief, base, fills) => {
       const shapes = new Map(),
@@ -187,32 +188,88 @@
       }
       if (!flush) base = M(base.simplify(0.02));
 
+      // A bookmark has a thin strip below the motif. Behind openings it reaches up to where the base holds its whole width.
+      let strip = null;
+      if (o.bookmark) {
+        const bb = base.bounds(),
+          half = o.bookmarkWidth / 2,
+          wide = bb.max[0] - bb.min[0],
+          tall = bb.max[1] - bb.min[1],
+          middle = moment(base)[1] / base.area(),
+          bar = (x, from, to, r = half) => M(M(CS.square([2 * r, to - from], true)).translate([x, (from + to) / 2]));
+        let best = [Infinity];
+        for (let i = -10; i <= 10; i++) {
+          const x = middle + (i * wide) / 40;
+          for (let y = bb.min[1] + 1; y < bb.min[1] + 0.7 * tall; y += 1) {
+            const score = y - bb.min[1] + 0.5 * Math.abs(x - middle);
+            if (score >= best[0]) break;
+            if (M(base.intersect(bar(x, y - 0.5, y + 0.5))).area() > 2 * half - 0.01) best = [score, x, y];
+          }
+        }
+        const [, x = middle, y = bb.min[1] + tall / 3] = best,
+          end = bb.min[1] - o.bookmarkLength,
+          r = Math.min(half, 6),
+          shape = M(
+            M(offset(bar(x, end + r, y + 2 * r, half - r + 0.01), r)).intersect(bar(x, end - 1, y + 1, half + 1)),
+          ),
+          // Rounded corners where the strip leaves the motif, so that it does not break there
+          round = M(offset(offset(M(base.add(shape)), 4), -4)).intersect(bar(x, end - 1, bb.min[1] + tall, half + 4));
+        strip = clean(M(M(shape.add(M(round))).subtract(base)));
+      }
+      const stripHeight = strip ? Math.min(o.bookmarkHeight || o.baseHeight, o.baseHeight) : 0;
+
       let hang = null;
       if (o.loop > 0) {
-        const bb = base.bounds(),
-          r = o.loop / 2,
+        const r = o.loop / 2,
+          body = strip ? M(base.add(strip)) : base,
+          bb = body.bounds(),
           high = bb.max[1] - bb.min[1];
         // The part of the base in a narrow strip, across at height y or down at x
-        const strip = (w, h, x, y) => M(base.intersect(M(M(CS.square([w, h], true)).translate([x, y])))),
-          across = y => strip(bb.max[0] - bb.min[0] + 2, 0.4, (bb.min[0] + bb.max[0]) / 2, y),
-          down = x => strip(0.4, high + 2, x, (bb.min[1] + bb.max[1]) / 2);
+        const part = (w, h, x, y) => M(body.intersect(M(M(CS.square([w, h], true)).translate([x, y])))),
+          across = y => part(bb.max[0] - bb.min[0] + 2, 0.4, (bb.min[0] + bb.max[0]) / 2, y),
+          down = x => part(0.4, high + 2, x, (bb.min[1] + bb.max[1]) / 2);
         const place = (holes, loose = false) => {
           const all = d => M(CS.union(holes.map(([x, y]) => circle(r + d, x, y))));
+          const whole = M(M(base.add(all(3))).subtract(all(0)));
           return {
             holes,
             loose,
-            base: M(M(base.add(all(3))).subtract(all(0))),
+            base: whole,
+            strip: strip && M(M(strip.subtract(whole)).subtract(all(0))),
             relief: M(relief.subtract(all(0.8))),
           };
         };
         const mass = p => {
-          const a = moment(p.base),
-            c = moment(p.relief),
-            m = a[0] * o.baseHeight + c[0] * raise;
-          return [1, 2].map(k => (a[k] * o.baseHeight + c[k] * raise) / m);
+          const all = [
+              [moment(p.base), o.baseHeight],
+              [moment(p.relief), raise],
+              ...(p.strip ? [[moment(p.strip), stripHeight]] : []),
+            ],
+            sum = k => all.reduce((s, [m, h]) => s + m[k] * h, 0);
+          return [sum(1) / sum(0), sum(2) / sum(0)];
         };
+        // Where the middle of a hole can be: a line around the outer edge, clockwise, starting next to a point
+        const around = ([x, y]) => {
+          const rings = offset(body, r - 0.5)
+              .toPolygons()
+              .filter(ring => ringArea(ring) > 0)
+              .map(ring => samplePoints(ring, 4000).reverse()),
+            dist = p => Math.hypot(p[0] - x, p[1] - y);
+          let best = [Infinity];
+          for (const ring of rings)
+            ring.forEach((p, i) => {
+              if (dist(p) < best[0]) best = [dist(p), ring, i];
+            });
+          return [...best[1].slice(best[2]), ...best[1].slice(0, best[2])];
+        };
+        const moves = [o.loopMove1 || 0, o.loopMove2 || 0],
+          move = (p, by) => {
+            if (!by) return p;
+            const line = around(p);
+            return line[Math.round((((by / 100) % 1) + 1) * line.length) % line.length];
+          };
         if (o.loopSet === 'sides') {
-          const middle = mass({ base, relief })[1],
+          const middle = mass({ base, relief, strip })[1],
             level = y => {
               const c = across(y);
               if (c.isEmpty()) return null;
@@ -232,40 +289,77 @@
             }
           }
           if (at) {
-            hang = place([
-              [at.from - r + 0.5, at.y],
-              [at.to + r - 0.5, at.y],
-            ]);
+            hang = place([move([at.from - r + 0.5, at.y], moves[0]), move([at.to + r - 0.5, at.y], moves[1])]);
             hang.level = Math.round(((at.y - bb.min[1]) / high) * 100);
-            if (mass(hang)[1] > at.y - 2)
-              notes.push(
-                'The hanging loops sit lower than the center of mass, so the picture would turn over. Raise “Height of the loops”.',
-              );
           } else notes.push('There is no base at this height. Choose another “Height of the loops”.');
         } else {
-          // The lower loop sits right below the upper one, so that the next print does not pull this one askew
-          const line = x => {
+          // Hangs straight when the center of mass is right below the hole. The loops have mass too, so this takes a few rounds.
+          const line = (x, set) => {
             const c = down(x),
               e = c.isEmpty() ? bb : c.bounds(),
               holes = [[x, e.max[1] + r - 0.5]];
-            if (o.loopSet === 'chain') holes.push([x, e.min[1] - r + 0.5]);
+            if (set === 'chain') holes.push([x, e.min[1] - r + 0.5]);
             return place(holes, c.isEmpty());
           };
-          // Hangs straight when the center of mass is right below the hole. The loops have mass too, so this takes a few rounds.
-          hang = line((bb.min[0] + bb.max[0]) / 2);
-          for (let n = 0; o.loopPlace === 'balanced' && n < 8; n++) {
+          hang = line((bb.min[0] + bb.max[0]) / 2, o.loopSet);
+          for (let n = 0; n < 8; n++) {
             const x = mass(hang)[0];
             if (Math.abs(x - hang.holes[0][0]) < 0.01) break;
-            hang = line(x);
+            hang = line(x, o.loopSet);
           }
-          if (hang.loose)
-            notes.push('The hanging loop may not be firmly attached to the base. Try the other “Loop position”.');
-          else if (o.loopPlace === 'balanced' && mass(hang)[1] > hang.holes[0][1] - 2)
-            notes.push(
-              'The hanging loop sits lower than the center of mass, so the picture would turn over. Try the other “Loop position” or another “Shape”.',
-            );
+          if (moves[0] || (hang.holes[1] && moves[1])) {
+            const holes = [move(hang.holes[0], moves[0])];
+            if (hang.holes[1]) {
+              let low = hang.holes[1];
+              if (moves[0]) {
+                // The lower loop goes where a string through the center of mass leaves the print
+                const [x, y] = holes[0],
+                  m = mass(hang),
+                  turn = Math.atan2(m[1] - y, m[0] - x);
+                let best = Infinity;
+                for (const p of around(low)) {
+                  const off = Math.abs(
+                      Math.atan2(
+                        Math.sin(Math.atan2(p[1] - y, p[0] - x) - turn),
+                        Math.cos(Math.atan2(p[1] - y, p[0] - x) - turn),
+                      ),
+                    ),
+                    score = off * 100 - Math.hypot(p[0] - x, p[1] - y) / 100;
+                  if (score < best) [best, low] = [score, p];
+                }
+              }
+              holes.push(move(low, moves[1]));
+            }
+            hang = place(holes);
+          }
         }
-        if (hang) ({ base, relief } = hang);
+        if (hang) {
+          const m = mass(hang),
+            [p, q] = hang.holes;
+          if (o.loopSet === 'sides') {
+            if (q[0] - p[0] < 5)
+              notes.push('The two loops are almost above each other. Move them apart along the edge.');
+            else if (m[1] > p[1] + ((q[1] - p[1]) * (m[0] - p[0])) / (q[0] - p[0]) - 2)
+              notes.push(
+                'The hanging loops sit lower than the center of mass, so the picture would turn over. Raise “Height of the loops”.',
+              );
+          } else if (hang.loose)
+            notes.push('The hanging loop may not be firmly attached to the base. Move it with “Move loop 1”.');
+          else {
+            const tilt = Math.round((Math.abs(Math.atan2(m[0] - p[0], p[1] - m[1])) * 180) / Math.PI);
+            if (tilt > 90 || p[1] - m[1] < 2)
+              notes.push(
+                'The hanging loop sits lower than the center of mass, so the picture would turn over. Change “Move loop 1” or “Shape”.',
+              );
+            else if (tilt > 2)
+              notes.push(
+                `The picture will hang at an angle of about ${tilt}°. Reset “Move loop 1” to hang it straight.`,
+              );
+          }
+          if (q && Math.hypot(q[0] - p[0], q[1] - p[1]) < 2 * r + 4)
+            notes.push('The two loops overlap. Move them apart along the edge.');
+          ({ base, relief, strip } = hang);
+        }
       }
 
       // Colored areas replace the top of the base, so the surface between the lines stays flat
@@ -273,8 +367,7 @@
         colored = o.colorHeight > 0 || back ? colorShapes(relief, base, fills) : new Map(),
         depth = Math.min(o.colorHeight || 0, o.baseHeight);
       // For a flat front and for the back: the lines lie in the surface as well, so the colors end at their edges
-      const clean = c => M(CS.nonZero(c.toPolygons().filter(r => Math.abs(ringArea(r)) > 0.02))),
-        surface = new Map();
+      const surface = new Map();
       if (o.flat || back) {
         const lines = M(relief.intersect(base));
         for (const [f, c] of colored) if (f !== 2) surface.set(f, clean(M(c.subtract(lines))));
@@ -291,12 +384,24 @@
                 [back, o.baseHeight - depth, new Map()],
                 [o.baseHeight - depth, o.baseHeight, front],
               ]
-        ).filter(([from, to]) => to - from > 1e-6);
+        )
+          // The strip of a bookmark lies on the print bed and is thinner than the base
+          .flatMap(([from, to, shapes]) => {
+            const at = o.flat ? o.baseHeight - stripHeight : stripHeight;
+            return strip && at > from + 1e-6 && at < to - 1e-6
+              ? [
+                  [from, at, shapes],
+                  [at, to, shapes],
+                ]
+              : [[from, to, shapes]];
+          })
+          .filter(([from, to]) => to - from > 1e-6);
       const slab = (c, from, to) => M(M(c.extrude(to - from)).translate([0, 0, from])),
         pile = list => (list.length === 1 ? list[0] : M(W.Manifold.union(list)));
       const layers = new Map([[1, []]]);
       for (const [from, to, shapes] of slices) {
-        let rest = base;
+        const inStrip = strip && (o.flat ? from > o.baseHeight - stripHeight - 1e-6 : to < stripHeight + 1e-6);
+        let rest = inStrip ? M(base.add(strip)) : base;
         for (const [f, c] of shapes) {
           layers.set(f, [...(layers.get(f) || []), slab(c, from, to)]);
           rest = M(rest.subtract(c));
@@ -376,7 +481,7 @@
         for (let i = 0; i < v.length / 3; i++) for (let j = 0; j < 3; j++) v[3 * i + j] = g.vertProperties[k * i + j];
         return { v, t: new Uint32Array(g.triVerts), volume: n.volume() };
       };
-      b = base.bounds();
+      b = (strip ? M(base.add(strip)) : base).bounds();
       // Every part becomes its own entry with its own filament in the slicer; preview and export follow the list
       const parts = [
         ...(base3 && !base3.isEmpty() ? [{ name: 'Base', filament: 1, ...mesh(base3) }] : []),

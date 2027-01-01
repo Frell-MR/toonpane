@@ -154,7 +154,7 @@ Areas in nearly the color of the base or the relief are printed with that filame
 
 **Color depth** is the number of base layers printed in color, counted from the top. 2 layers need few filament changes. Use more if the base shines through, and the whole base for a window picture that glows in color. The number of filament changes is shown below the preview; on printers with one nozzle, every change takes time and purges filament.
 
-**Two areas always change together?** There is a gap in the line between them. Raise **Close gaps in inner lines up to** step by step until they are separate. A gap to the outside is closed with **Close gaps up to**.
+**Two areas always change together?** There is a gap in the line between them. Small gaps between clearly different colors are closed automatically; for others, raise **Close gaps in inner lines up to** step by step until they are separate. A gap to the outside is closed with **Close gaps up to**.
 
 ## 7. Base, size and height
 
@@ -165,8 +165,11 @@ Areas in nearly the color of the base or the relief are printed with that filame
 - **Base** and **Relief** are set in layers. **Layer height** and **Initial layer height** must be the same as in your slicer.
 - **Smooth front** puts the lines flat into the surface instead of raising them. The file then lies on its front: the print bed makes the picture smooth, or gives it the texture of your plate. **Relief** has no effect then.
 - **Picture on both sides** prints the mirrored picture on the back as well, for prints that hang freely. Lines and colors on the back are always flat, so no supports are needed. Text reads backwards there. **Color depth** sets how deep both pictures go. **Back** above the preview shows the other side.
-- **Hanging loop** adds rings. **Top** is for a single print, **Top and bottom** joins several prints one below the other, and **Left and right** strings them side by side as a garland. **Balanced** puts the loops in line with the center of mass, so that the picture hangs straight. For an even garland, set the same **Height of the loops** for all prints.
+- **Hanging loop** adds rings. **Top** is for a single print, **Top and bottom** joins several prints one below the other, and **Left and right** strings them side by side as a garland. The loops sit in line with the center of mass, so that the picture hangs straight. **Move loop** slides each of them along the edge of the print; a note tells you if the picture would then hang at an angle, and the red arrow brings the loop back. For an even garland, set the same **Height of the loops** for all prints.
+- **Make a bookmark** adds a thin, narrow strip below the motif. It goes between the pages, and the motif looks out of the book. Length, width and thickness can be set. Pictures with a few large areas work best, because the motif gets only 70 to 90 mm large.
 - **Magnet pockets on the back** hold one large magnet or several small ones. Set the diameter and thickness of the magnets you have; ToonPane suggests how many you need and spreads them evenly. **Back** above the preview shows the pockets. If the base is too thin for them, it gets more layers automatically, so that the magnets sit flush, and a message shows the new number. You can still set **Base** lower; the magnets then stick out a little. Switching the pockets off brings your number of layers back.
+
+![The jumping girl with loops at top and bottom, from the back, with loops left and right, and as a bookmark](hanging.png)
 
 The suggested number is meant for usual neodymium magnets on a painted fridge, which is slippery and made of thin steel. If the print still slides, a thin layer of rubber or a dab of silicone on the back helps more than stronger magnets. Glue the magnets in flush with the back; which side faces out does not matter.
 
@@ -251,7 +254,7 @@ The file contains the original picture. Share it only if you may share the pictu
 | The slicer prints everything in one color | Choose a printer profile with several filaments |
 | Many tiny areas | **Simplify**, then **Merge** and **Apply to remaining** |
 | Bridges between parts are in the way | Turn off **Connect loose parts**, or erase the loose parts |
-| The picture hangs at an angle | Set **Loop position** to **Balanced** |
+| The picture hangs at an angle | Reset **Move loop 1** |
 | The filament changes in the middle of a line | Set the layer heights in the app and in the slicer to the same values |
 | Message about changed picture data | A privacy setting of the browser adds noise to pictures. Allow canvas access for this page and reload it. |
 | No 3D preview | The browser needs WebGL2. The download works without it. |

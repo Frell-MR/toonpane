@@ -312,6 +312,36 @@ Must match “Initial layer height” in your slicer. It is the height of the fi
 - **Default:** 0.2 mm
 - **Values:** 0.12, 0.16, 0.2, 0.24, 0.28 mm
 
+## Bookmark
+
+### Make a bookmark
+
+Adds a long, narrow strip below the motif that goes between the pages, while the motif looks out of the book. The motif then gets a size of 70 to 90 mm, unless you choose your own. Pictures with a few large areas work best.
+
+- **Default:** off
+- **Values:** on, off
+
+### Strip length
+
+How far the strip reaches below the motif. 80 to 120 mm suit most books. Together with the motif it has to fit on your print bed.
+
+- **Default:** 100 mm
+- **Values:** 30 to 170 mm
+
+### Strip width
+
+Width of the strip. Narrow strips are more flexible, wide ones hold better between the pages and break less easily.
+
+- **Default:** 18 mm
+- **Values:** 8 to 50 mm
+
+### Strip thickness
+
+Number of layers of the strip, at most as many as the base has. 2 to 4 layers stay flexible and hardly press into the pages.
+
+- **Default:** 3 layers
+- **Values:** 1 to 10 layers
+
 ## Hanging
 
 ### Hanging loop
@@ -335,12 +365,19 @@ How high the two loops sit, from the bottom to the top of the base. Automatic: h
 - **Default:** 75%
 - **Values:** 5 to 100%
 
-### Loop position
+### Move loop 1
 
-“Balanced” puts the loop right above the center of mass of base and relief, so that the picture hangs straight. “Centered” puts it in the middle of the width; an uneven motif then hangs at an angle.
+Moves the loop along the edge of the base, to the right clockwise, as a share of the way around. In the middle it sits where the center of mass puts it, so that the picture hangs straight. Loop 1 is the upper or the left one.
 
-- **Default:** Balanced
-- **Values:** Balanced, Centered
+- **Default:** balanced
+- **Values:** −50% to 50%
+
+### Move loop 2
+
+Moves the second loop, the lower or the right one, along the edge of the base, to the right clockwise. In the middle, a lower loop lies in line with the upper one and the center of mass, so that the next print does not pull this one askew.
+
+- **Default:** balanced
+- **Values:** −50% to 50%
 
 ### Hole diameter
 

@@ -19,6 +19,8 @@
     'outlineExtra',
     'magnetCount',
     'loopLevel',
+    'loopMove1',
+    'loopMove2',
     'size',
     'simplify',
     'smooth',
@@ -33,7 +35,7 @@
       size: true,
       ...Object.fromEntries(SLOTS.map(k => [k, true])),
     };
-  const SIZE = { normal: 100, max: 200 }; // mm; 200 mm including margin fits common print beds
+  const SIZE = { normal: 100, max: 200, bookmark: [70, 90] }; // mm; 200 mm including margin fits common print beds
   // Erased areas in picture coordinates, applied in order; the list is replaced on every change so undo can keep old ones
   let edits = [];
   // Cutouts in the source picture, same principle: { type, runs, color } or a “bring back” stroke
@@ -257,6 +259,7 @@
       colorHeight: depth(flat),
       backHeight: $('bothSides').checked ? depth(!flat) : 0,
       reliefHeight: +($('reliefLayers').value * h).toFixed(3),
+      bookmarkHeight: Math.min(baseHeight, stack(+$('bookmarkLayers').value)),
     };
   };
   // Some privacy tools add noise to everything read from a canvas. Then every step after loading works on a wrong picture.
@@ -333,6 +336,7 @@
       if (i.id === 'baseLayers') t = `${v.baseLayers} ${v.baseLayers === 1 ? 'layer' : 'layers'}, ${mm(h.baseHeight)}`;
       if (i.id === 'reliefLayers')
         t = `${v.reliefLayers} ${v.reliefLayers === 1 ? 'layer' : 'layers'}, ${mm(h.reliefHeight)}`;
+      if (i.id === 'bookmarkLayers') t = `${v[i.id]} ${v[i.id] === 1 ? 'layer' : 'layers'}, ${mm(h.bookmarkHeight)}`;
       if (i.id === 'colorLayers')
         t =
           v.colorLayers < v.baseLayers
@@ -1182,14 +1186,14 @@
     return m;
   };
   // Section of the picture as w×h pixels, transparent areas become white
-  const pixels = (p, a, w, h) => {
+  const pixels = (p, a, w, h, whole) => {
     const c = make('canvas', { width: w, height: h }),
       x = c.getContext('2d', { willReadFrequently: true });
     x.fillStyle = '#fff';
     x.fillRect(0, 0, w, h);
     x.imageSmoothingQuality = 'high';
     x.drawImage(p.el, a.x * p.w, a.y * p.h, a.w * p.w, a.h * p.h, 0, 0, w, h);
-    if (cuts.length) {
+    if (cuts.length && !whole) {
       const l = cutLayer();
       x.drawImage(l, a.x * l.width, a.y * l.height, a.w * l.width, a.h * l.height, 0, 0, w, h);
     }
@@ -1219,10 +1223,14 @@
       'reliefLayers',
       'flat',
       'bothSides',
+      'bookmarkLength',
+      'bookmarkWidth',
+      'bookmarkLayers',
     ],
     traceKey = () => {
       const v = values();
       for (const k in auto) if (auto[k]) v[k] = 'auto';
+      v.inColor = v.colors > 2; // then small gaps between different colors are closed
       for (const k of NOT_TRACED) delete v[k];
       return JSON.stringify(v);
     };
@@ -1243,6 +1251,9 @@
       traced = null;
       // Finds the filament of every area, then builds the parts
       const build = (t, img) => {
+        // Also the background counts, for example bright clouds, even if it was cut out
+        picture.white ??= [Core.whitePoint(pixels(picture, ALL, ...fit(picture.w, picture.h, 420), true))];
+        o.white = picture.white[0];
         t.colors = Core.colorAreas(
           img,
           t.relief,
@@ -1275,15 +1286,20 @@
             refresh();
             o = settings();
           };
-        const need = again
-          ? kept.need
-          : Math.min(SIZE.max, Math.max(SIZE.normal, 5 * Math.ceil(Core.sizeForDetails(crop(900), o) / 5)));
-        if (auto.size && !again) resize(need);
+        const need = again ? kept.need : Math.max(SIZE.normal, 5 * Math.ceil(Core.sizeForDetails(crop(900), o) / 5)),
+          best = o.bookmark
+            ? Math.min(SIZE.bookmark[1], Math.max(SIZE.bookmark[0], need > SIZE.normal ? need : 0))
+            : Math.min(SIZE.max, need);
+        if (auto.size && !again) resize(best);
         let t = again ? kept.t : trace();
         if (auto.sensitivity) $('sensitivity').value = t.sensitivity;
         if (t.rings.length) k = build(t, img);
         // Outline, margin and hanging loop count as well
-        for (let n = 0, over; auto.size && k && n < 3 && (over = Math.max(k.size[0], k.size[1]) / SIZE.max) > 1; n++) {
+        for (
+          let n = 0, over;
+          auto.size && !o.bookmark && k && n < 3 && (over = Math.max(k.size[0], k.size[1]) / SIZE.max) > 1;
+          n++
+        ) {
           resize(5 * Math.floor(o.size / over / 5));
           t = trace();
           k = build(t, img);
@@ -1291,7 +1307,10 @@
         kept = { key, picture, cuts, edits, simple, a, img, need, t };
         if (auto.size && o.size > SIZE.normal)
           notes.push(`Size set to ${o.size} mm so that fine details print cleanly.`);
-        if (!auto.size && o.size < need) notes.push(`Fine details may merge at ${o.size} mm. Suggested: ${need} mm.`);
+        if (!auto.size && o.size < need && !o.bookmark)
+          notes.push(`Fine details may merge at ${o.size} mm. Suggested: ${need} mm.`);
+        if (o.bookmark && need > SIZE.normal)
+          notes.push('This picture has fine details that may merge at the size of a bookmark.');
         notes.push(...t.notes);
         const filament = t.colors?.filament || []; // no lines are left: nothing to color
         traced = { ...t.relief, a, img: [img.width, img.height], filament };
@@ -1496,7 +1515,8 @@
     fits.mode = mode || 'lines';
     set(item.mode, fits.mode);
     adapt(true);
-    for (const k of ['mainOnly', 'evenLight', 'simplify', 'smooth']) set(item[k], item[k].value);
+    for (const k of ['mainOnly', 'evenLight', 'simplify', 'smooth', 'loopMove1', 'loopMove2'])
+      set(item[k], item[k].value);
     if (project) {
       Object.assign(fits, project.fits);
       Object.assign(auto, project.auto);

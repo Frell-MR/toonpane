@@ -67,7 +67,8 @@ The buttons **PrusaSlicer** and **EasyPrint** below the preview skip the downloa
 - Base and relief height are set in layers, from a one-layer sheet to a sturdy plate
 - Lines raised or flat in the surface; a flat front is printed face down on the bed
 - Picture on one side, or mirrored on the back as well for prints that hang freely in a window
-- Optional hanging loop above the center of mass, or two loops to join prints in a row or a garland
+- Optional hanging loop above the center of mass, or two loops to join prints in a row or a garland; all can be moved along the edge
+- Bookmarks, with a thin strip that goes between the pages
 - Optional pockets for one large or several small magnets, spread evenly
 
 ### Working with it

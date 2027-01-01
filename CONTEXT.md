@@ -101,7 +101,9 @@ Choices by hand (`paint`) are points in picture coordinates, like those for narr
 
 In the model, colors replace the top layers of the base. The lower layers stay in one color and need no filament change. The colored shapes reach 0.25 mm under the lines, so that no base color shows at the edges. Strips of base under a thin line would be too narrow to print; a color next to them takes them over. `calculate` keeps the traced lines (`kept`) while only colors change, because tracing takes most of the time.
 
-`closeInside` splits areas that are connected only through a gap. It is off by default, because it also divides areas at places that are narrow on purpose.
+`closeInside` splits areas that are connected only through a gap. It is off by default, because it also divides areas at places that are narrow on purpose. With 3 or more filaments it always runs once for gaps up to 0.6 mm, but only between clearly different colors.
+
+Warmly lit pictures have no real white. `whitePoint` takes the brightest spots of the whole picture, before cutting out, as white if they have a slight tint. `colorAreas` then corrects all colors and allows more distance to a white base. Without a tint, the limit stays strict, because pale skin on white paper is as close to white as a cream-colored shirt in warm light.
 
 ## Front and back
 
@@ -115,6 +117,12 @@ In the model, colors replace the top layers of the base. The lower layers stay i
 ## Hanging loops
 
 The upper loop sits right above the center of mass. In a chain, the lower loop sits right below the upper one, so that the weight of the next print pulls straight down. For a garland, both loops have the same height; the automatic choice looks above the center of mass for a place that is wide and high, so that the print neither turns over nor swings much.
+
+`around` is the line on which the middle of a hole can lie: the edge of the base, moved outwards. **Move loop** is a share of its length, counted from the automatic place. If the upper loop of a chain was moved, the lower one goes where a line from it through the center of mass leaves the print.
+
+## Bookmark
+
+The strip is a shape of its own (`strip`), because it is thinner than the base. It joins the slices of the base that lie on the print bed, so with **Smooth front** it is on the front. Behind openings, such as between two legs, it reaches up to where the base holds its whole width. A bookmark has its own automatic size; the limit of 200 mm does not apply, because the strip would shrink the motif.
 
 ## Smoothing lines
 

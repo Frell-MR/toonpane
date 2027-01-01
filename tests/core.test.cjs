@@ -333,8 +333,39 @@ const strokes = (rings, y) => {
   }
   const lowSides = build(heavy, { ...O, loop: 4, loopSet: 'sides', loopLevel: 5 });
   assert(lowSides.notes.some(n => n.includes('turn over')) && Math.abs(lowSides.loopLevel - 5) <= 1);
-  const skew = build(heavy, { ...O, loop: 4, loopPlace: 'center' });
-  assert(Math.abs(massX(skew) - skew.hang[0]) > 5, 'centered loop is not balanced here');
+  // Moved along the edge: the ring stays attached, the notes say what it does to the balance
+  for (const by of [-50, -12.5, 10, 33, 50]) {
+    const moved = build(heavy, { ...O, loop: 4, loopMove1: by }),
+      still = build(heavy, { ...O, loop: 4 });
+    moved.parts.forEach(watertight);
+    assert(Math.hypot(moved.hang[0] - still.hang[0], moved.hang[1] - still.hang[1]) > 5);
+    assert(moved.notes.some(n => /at an angle|turn over/.test(n)) && !still.notes.some(n => /angle|turn/.test(n)));
+  }
+  const right = build(heavy, { ...O, loop: 4, loopMove1: 5 }).hang[0];
+  assert(right > build(heavy, { ...O, loop: 4 }).hang[0], 'positive values move the upper loop to the right');
+
+  // Bookmark: a thin strip of the chosen length below the motif, on the side that lies on the print bed
+  for (const more of [{}, { margin: 'flush' }, { loop: 4, loopSet: 'chain' }, { flat: true, colorHeight: 0.4 }]) {
+    const o = { ...O, ...more },
+      none = build(heavy, o),
+      mark = build(heavy, { ...o, bookmark: true, bookmarkLength: 80, bookmarkWidth: 18, bookmarkHeight: 0.6 });
+    mark.parts.forEach(watertight);
+    // A lower loop sits at the end of the strip instead of on the motif
+    assert(
+      Math.abs(mark.size[1] - none.size[1] - 80) < (more.loop ? 3 : 0.1),
+      `strip length ${mark.size[1] - none.size[1]}`,
+    );
+    const base = mark.parts[0].v,
+      end = Math.min(...base.filter((_, i) => i % 3 === 1)),
+      z = [];
+    for (let i = 0; i < base.length; i += 3) if (base[i + 1] > end + 15 && base[i + 1] < end + 60) z.push(base[i + 2]);
+    for (let i = 0; i < base.length; i += 3) if (base[i + 1] < end + 1) z.push(base[i + 2]);
+    if (!more.loop)
+      assert.deepEqual(
+        [Math.min(...z), Math.max(...z)].map(v => +v.toFixed(3)),
+        more.flat ? [1.4, 2] : [0, 0.6],
+      );
+  }
 
   // Flush: the base covers exactly the filled motif, also in the notch between two touching circles
   const eight = image(900, 900, (x, y) => ring(300, 450, 200)(x, y) || ring(640, 450, 150)(x, y));
@@ -580,6 +611,40 @@ const strokes = (rings, y) => {
       const at = (x, y) => c.filament[Core.areaAt(t.relief.areas, t.relief.w, t.relief.h, x + p, y + p, 0).k - 1];
       return { ...c, t, got: [at(250, 250), at(250, 650), at(650, 250), at(650, 650)] };
     };
+  // A warm tint: the cream shirt counts as white, the skin does not; white paper needs no correction
+  {
+    const tinted = paintBy((x, y) => {
+        const d = Math.hypot(x - 450, y - 450);
+        if (y < 100) return [235, 225, 206];
+        if (d > 300) return [70, 130, 200];
+        if (d > 294 || Math.abs(x - 450) < 3) return [30, 25, 22];
+        return x < 450 ? [231, 206, 171] : [233, 189, 139];
+      }),
+      white = Core.whitePoint(tinted),
+      at = o => {
+        const t = Core.traceLines(tinted, { ...O, ignoreFills: true, colors: 4 }),
+          p = t.relief.pad,
+          c = Core.colorAreas(tinted, t.relief, { palette: FOUR, colorMatch: 'picture', ...o });
+        return [300, 600].map(
+          x => c.filament[Core.areaAt(t.relief.areas, t.relief.w, t.relief.h, x + p, 450 + p, 0).k - 1],
+        );
+      };
+    assert(white && at({ white })[0] === 1 && at({ white })[1] > 2, 'shirt is white, skin is not');
+    assert(at({})[0] > 2, 'without the correction, the shirt is not white');
+    assert.equal(Core.whitePoint(image(100, 100, (x, y) => x === y)), null);
+    // A red tongue that touches the face through a small gap becomes an area of its own, but only in color
+    const mouth = same =>
+        paintBy((x, y) => {
+          const d = Math.hypot(x - 450, y - 450),
+            e = Math.hypot(x - 450, y - 500);
+          if (Math.abs(d - 350) < 4) return [30, 25, 22];
+          if (Math.abs(e - 90) < 4 && !(Math.abs(x - 450) < 2 && y > 500)) return [30, 25, 22];
+          return d > 350 ? [255, 255, 255] : e < 90 && !same ? [203, 90, 80] : [240, 195, 150];
+        }),
+      areas = (same, colors) =>
+        Core.traceLines(mouth(same), { ...O, ignoreFills: true, colors }).relief.areas.list.length;
+    assert.deepEqual([areas(false, 4), areas(true, 4), areas(false, 2)], [2, 1, 1]);
+  }
   const four = colorBy({});
   assert.equal(four.got[0], four.got[1], 'similar reds share a filament');
   assert.deepEqual([...four.got].sort(), [1, 3, 3, 4], 'white stays part of the base');

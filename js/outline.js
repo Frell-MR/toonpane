@@ -108,8 +108,9 @@
   }
 
   /* Closes gaps up to `gap` pixels in lines inside the figure with a line `width` pixels wide. A ball of that size is rolled
-   through every area (trapped-ball segmentation); where it cannot pass, the area is split. Changes m. */
-  function closeInside(m, w, h, gap, width) {
+   through every area (trapped-ball segmentation); where it cannot pass, the area is split. Changes m.
+   `color(i)`: color of a pixel. With it, a gap is closed only between clearly different colors. */
+  function closeInside(m, w, h, gap, width, color) {
     const n = w * h,
       open = outside(m, w, h),
       near = distance(m, w, h, 1),
@@ -126,6 +127,24 @@
         if (list[id[i]].n > gap * gap) queue[end++] = i;
         else id[i] = 0; // too small to become an area of its own
       }
+    const means = list.map(() => [0, 0, 0, 0]),
+      known = new Map();
+    if (color)
+      for (let a = 0; a < end; a++) {
+        const t = means[id[queue[a]]],
+          c = color(queue[a]);
+        for (let k = 0; k < 3; k++) t[k] += c[k];
+        t[3]++;
+      }
+    const divided = (a, b) => {
+      if (!color) return true;
+      const key = Math.min(a, b) * list.length + Math.max(a, b);
+      if (!known.has(key)) {
+        const [p, q] = [means[a], means[b]].map(t => t.slice(0, 3).map(v => v / t[3]));
+        known.set(key, Core.unlike(p, q));
+      }
+      return known.get(key);
+    };
     // Every part grows back to the lines; the new line is where two parts meet
     const seam = new Uint8Array(n);
     let found = false;
@@ -136,7 +155,7 @@
           if (!id[q]) {
             id[q] = id[p];
             queue[end++] = q;
-          } else if (id[q] !== id[p]) found = seam[p] = 1;
+          } else if (id[q] !== id[p] && divided(id[p], id[q])) found = seam[p] = 1;
         }
     }
     if (!found) return;

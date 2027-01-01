@@ -182,6 +182,14 @@
     if (o.smooth > 0) smoothLines(m, w, h, o.smooth, ppm);
     enforceMinWidth(m, w, h, o.minLine * ppm);
     const notes = o.outline ? addOutline(m, w, h, o, ppm) : [];
+    // In color, a tongue must not run into the face through a break in the line, so small gaps are closed on their own there
+    if (o.colors > 2)
+      closeInside(m, w, h, 0.6 * ppm, o.minLine * ppm, i => {
+        const x = Math.min(img.width - 1, Math.max(0, (i % w) - p)),
+          y = Math.min(img.height - 1, Math.max(0, Math.floor(i / w) - p)),
+          q = 4 * (y * img.width + x);
+        return [img.data[q], img.data[q + 1], img.data[q + 2]];
+      });
     if (o.closeInner > 0) closeInside(m, w, h, o.closeInner * ppm, o.minLine * ppm);
     removeSpecks(m, w, h, 0, Math.max(speck, 0.16 * ppm * ppm)); // close tiny holes
     const { areas, narrow, done } = simplify(
