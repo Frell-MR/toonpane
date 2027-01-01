@@ -10,6 +10,7 @@ Versions up to 0.2.8 are from December 2026, 0.3.0 is from January 2027.
 - **Bookmark**: a thin, narrow strip below the motif goes between the pages.
 - **Better colors in tinted pictures**: a cream-colored shirt in warm light counts as white and is no longer mixed up with the skin.
 - In color prints, a small gap in a line between clearly different colors, such as tongue and face, is closed automatically.
+- The 3D preview shows the back as bright as the front.
 
 ## 0.2.8
 - **PrusaSlicer** and **EasyPrint** below the preview open the model directly in the slicer, without a download. For this, the 3MF is sent to Prusa; your picture stays on your device.

@@ -9,7 +9,8 @@ void main(){ vec3 r = flat_ > 0. ? vec3(p.xy + vec2(.9,-1.1)*(p.z+flat_), -flat_
   const FS = `#version 300 es
 precision highp float; in vec3 q; uniform vec3 color; uniform float flat_; out vec4 o;
 void main(){ if(flat_>0.){ o=vec4(color,1.); return; }
- vec3 n = normalize(cross(dFdx(q),dFdy(q))); float l = .64 + .44*max(0.,dot(n,normalize(vec3(-.45,.6,1.1)))) ;
+ vec3 n = normalize(cross(dFdx(q),dFdy(q))); n.z = abs(n.z); // the back is lit like the front
+ float l = .64 + .44*max(0.,dot(n,normalize(vec3(-.45,.6,1.1)))) ;
  o = vec4(min(vec3(1.),color*l + .05*max(0.,n.y-n.x)),1.); }`;
   const mul = (a, b) => {
     const o = new Float32Array(16);
